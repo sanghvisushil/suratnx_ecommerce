@@ -137,6 +137,40 @@
         if (viewAll && filterHref) viewAll.setAttribute('href', filterHref);
     });
 
+    document.querySelectorAll('[data-banner-carousel]').forEach((carousel) => {
+        const slides = [...carousel.querySelectorAll('.hero-slide')];
+        const dots = [...carousel.querySelectorAll('[data-banner-index]')];
+        if (slides.length < 2) return;
+
+        let activeIndex = 0;
+        const showSlide = (index) => {
+            activeIndex = (index + slides.length) % slides.length;
+            slides.forEach((slide, slideIndex) => {
+                const isActive = slideIndex === activeIndex;
+                slide.classList.toggle('is-active', isActive);
+                slide.setAttribute('aria-hidden', String(!isActive));
+            });
+            dots.forEach((dot, dotIndex) => {
+                const isActive = dotIndex === activeIndex;
+                dot.classList.toggle('is-active', isActive);
+                dot.setAttribute('aria-current', String(isActive));
+            });
+        };
+
+        carousel.addEventListener('click', (event) => {
+            const target = event.target instanceof Element ? event.target : null;
+            const step = target?.closest('[data-banner-step]');
+            const dot = target?.closest('[data-banner-index]');
+            if (step) showSlide(activeIndex + Number(step.dataset.bannerStep));
+            else if (dot) showSlide(Number(dot.dataset.bannerIndex));
+        });
+
+        window.setInterval(() => {
+            if (document.hidden) return;
+            showSlide(activeIndex + 1);
+        }, 2000);
+    });
+
     const validationErrors = window.laravelValidationErrors;
     if (validationErrors && typeof validationErrors === 'object') {
         const entries = Object.entries(validationErrors)

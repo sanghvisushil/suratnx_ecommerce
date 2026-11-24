@@ -120,6 +120,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/products/{product}/edit', [AdminController::class, 'productEdit'])->name('products.edit');
         Route::put('/products/{product}', [AdminController::class, 'productSave'])->name('products.update');
         Route::delete('/products/{product}', [AdminController::class, 'productDelete'])->name('products.delete');
+        Route::get('/banners', [AdminController::class, 'banners'])->name('banners');
+        Route::post('/banners', [AdminController::class, 'bannerStore'])->name('banners.store');
+        Route::put('/banners/{banner}', [AdminController::class, 'bannerUpdate'])->name('banners.update');
+        Route::delete('/banners/{banner}', [AdminController::class, 'bannerDelete'])->name('banners.delete');
         Route::get('/categories', [AdminController::class, 'categories'])->name('categories');
         Route::post('/categories', [AdminController::class, 'categorySave'])->name('categories.store');
         Route::patch('/categories/{category}', [AdminController::class, 'categoryUpdate'])->name('categories.update');

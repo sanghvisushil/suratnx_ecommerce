@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Category, Product, Setting, Order};
+use App\Models\{Banner, Category, Product, Setting, Order};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -29,13 +29,14 @@ class StoreController extends Controller
     $productImages = $featuredTabs->flatMap(fn($tab) => $tab['products'])->unique('id')->flatMap->images;
     $heroImage = $productImages->first();
     $promoImage = $productImages->skip(1)->first() ?? $heroImage;
+    $banners = Banner::active()->orderBy('sort_order')->orderBy('id')->get();
     $settings = Setting::all_();
 
     // Log::info('Home page accessed', [
     //  'testimonials_count' => $testimonials
     // ]);
 
-    return view('store.home-dynamic', compact('categories', 'featuredTabs', 'testimonials', 'heroImage', 'promoImage', 'settings'));
+    return view('store.home-dynamic', compact('categories', 'featuredTabs', 'testimonials', 'heroImage', 'promoImage', 'banners', 'settings'));
   }
   public function shop(Request $request)
   {

@@ -7,13 +7,31 @@
     $heroImageUrl = $heroImage ? asset('storage/' . $heroImage->path) : null;
     $promoImageUrl = $promoImage ? asset('storage/' . $promoImage->path) : null;
 @endphp
-<section class="hero" id="hero" @if($heroImageUrl) style="background-image:url('{{ $heroImageUrl }}')" @endif>
+<section class="hero" id="hero" @if($banners->count() > 1) data-banner-carousel @endif>
+    @if($banners->isNotEmpty())
+        @foreach($banners as $banner)
+            <div class="hero-slide {{ $loop->first ? 'is-active' : '' }}" style="background-image:url('{{ asset('storage/' . $banner->image) }}')" aria-hidden="{{ $loop->first ? 'false' : 'true' }}"></div>
+        @endforeach
+    @elseif($heroImageUrl)
+        <div class="hero-slide is-active" style="background-image:url('{{ $heroImageUrl }}')" aria-hidden="false"></div>
+    @endif
     <div class="wrap">
         <p class="hero-k">{{ $settings['hero_kicker'] }}</p>
         <h1>@foreach($heroTitleParts as $part)@if(strcasecmp($part, 'fabric') === 0)<em>{{ $part }}</em>@else{{ $part }}@endif @endforeach</h1>
         <p>{{ $settings['hero_subtitle'] }}</p>
         <div class="hero-btns"><a class="btn btn-gold" href="{{ route('shop') }}">Explore Fabrics</a><a class="btn btn-ghost" href="{{ route('about') }}">Our Story</a></div>
     </div>
+    @if($banners->count() > 1)
+        <div class="hero-carousel-controls" aria-label="Homepage banners">
+            <button type="button" class="hero-carousel-arrow" data-banner-step="-1" aria-label="Previous banner">‹</button>
+            <div class="hero-carousel-dots">
+                @foreach($banners as $banner)
+                    <button type="button" class="hero-carousel-dot {{ $loop->first ? 'is-active' : '' }}" data-banner-index="{{ $loop->index }}" aria-label="Show banner {{ $loop->iteration }}" aria-current="{{ $loop->first ? 'true' : 'false' }}"></button>
+                @endforeach
+            </div>
+            <button type="button" class="hero-carousel-arrow" data-banner-step="1" aria-label="Next banner">›</button>
+        </div>
+    @endif
 </section>
 
 <section class="feat">

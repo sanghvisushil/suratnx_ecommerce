@@ -747,13 +747,85 @@ h4 {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1;
   background: linear-gradient(90deg, rgba(14, 10, 6, .86) 0%, rgba(14, 10, 6, .55) 48%, rgba(14, 10, 6, .1) 100%)
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0;
+  transition: opacity .7s ease
+}
+
+.hero-slide.is-active {
+  opacity: 1
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide {
+    transition: none
+  }
 }
 
 .hero .wrap {
   position: relative;
+  z-index: 2;
   padding-top: 56px;
   padding-bottom: 56px
+}
+
+.hero-carousel-controls {
+  position: absolute;
+  right: max(24px, calc((100% - 1200px) / 2));
+  bottom: 20px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px
+}
+
+.hero-carousel-arrow,
+.hero-carousel-dot {
+  border: 1px solid rgba(255, 255, 255, .7);
+  color: #fff;
+  background: rgba(20, 16, 12, .48);
+  cursor: pointer
+}
+
+.hero-carousel-arrow {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 1
+}
+
+.hero-carousel-dots {
+  display: flex;
+  gap: 8px
+}
+
+.hero-carousel-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 50%
+}
+
+.hero-carousel-dot.is-active {
+  background: #fff
+}
+
+.hero-carousel-arrow:focus-visible,
+.hero-carousel-dot:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px
 }
 
 .hero-k {

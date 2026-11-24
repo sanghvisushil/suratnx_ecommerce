@@ -144,6 +144,27 @@
   object-fit: cover
 }
 
+.banner-edit {
+  display: grid;
+  grid-template-columns: minmax(100px, 180px) minmax(180px, 1fr) minmax(120px, .6fr) minmax(150px, .7fr);
+  align-items: center;
+  gap: 18px;
+  padding: 14px 0
+}
+
+.banner-admin-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  background: #eee8df
+}
+
+.banner-row-actions {
+  justify-content: flex-end;
+  padding-bottom: 14px
+}
+
 .admin-profile-image-card {
   display: inline-block;
   width: 72px;
@@ -842,6 +863,10 @@ body.adm-body {
 
 @media (max-width: 760px) {
   .category-edit {
+    grid-template-columns: 1fr
+  }
+
+  .banner-edit {
     grid-template-columns: 1fr
   }
 

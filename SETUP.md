@@ -16,6 +16,7 @@ This package contains the Laravel application source, MySQL migrations/seed data
    php artisan key:generate
    ```
 3. Create a MySQL database named `suratnx` with utf8mb4 collation. Update `.env` database username/password and set a strong `ADMIN_PASSWORD`.
+   Quote `ADMIN_PASSWORD` values that contain `#` or spaces so dotenv reads the full value, for example `ADMIN_PASSWORD="Aaijee@555#"`.
 4. Run:
    ```bash
    php artisan migrate --seed

@@ -20,6 +20,7 @@
             <nav>
                 <a class="{{ request()->routeIs('admin.dashboard') ? 'on' : '' }}" href="{{ route('admin.dashboard') }}">▦ Dashboard</a>
                 <a class="{{ request()->routeIs('admin.products*') ? 'on' : '' }}" href="{{ route('admin.products') }}">▤ Fabrics</a>
+                <a class="{{ request()->routeIs('admin.banners*') ? 'on' : '' }}" href="{{ route('admin.banners') }}">▧ Banners</a>
                 <a class="{{ request()->routeIs('admin.categories') ? 'on' : '' }}" href="{{ route('admin.categories') }}">▧ Categories</a>
                 <a class="{{ request()->routeIs('admin.orders*') ? 'on' : '' }}" href="{{ route('admin.orders') }}">▣ Orders</a>
                 <a class="{{ request()->routeIs('admin.customers') ? 'on' : '' }}" href="{{ route('admin.customers') }}">♙ Customers</a>

@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers;
-use App\Models\{Category,Coupon,Enquiry,Order,Product,Setting,User}; use Illuminate\Http\Request; use Illuminate\Support\Facades\Hash; use Illuminate\Support\Str; use Illuminate\Support\Facades\Storage; use Illuminate\Validation\Rule;
+use App\Models\{Banner,Category,Coupon,Enquiry,Order,Product,Setting,User}; use Illuminate\Http\Request; use Illuminate\Support\Facades\Hash; use Illuminate\Support\Str; use Illuminate\Support\Facades\Storage; use Illuminate\Validation\Rule;
 class AdminController extends Controller {
  public function login()
  {
@@ -122,6 +122,59 @@ class AdminController extends Controller {
  }
 
  public function productDelete(Product $product){$product->delete();return back()->with('success','Fabric deleted.');}
+ public function banners(){return view('admin.banners',['banners'=>Banner::orderBy('sort_order')->orderBy('id')->get()]);}
+ public function bannerStore(Request $request)
+ {
+  $data=$request->validate([
+   'image'=>'required|bail|file|mimes:jpg,jpeg,png,webp,gif,avif|extensions:jpg,jpeg,png,webp,gif,avif|max:5120',
+   'sort_order'=>'required|integer|min:0|max:65535',
+   'is_active'=>'nullable|boolean',
+  ]);
+  $path=$request->file('image')->store('banners','public');
+  if(!$path) return back()->withErrors(['image'=>'Unable to save this banner image.'])->withInput();
+  try{
+   Banner::create(['image'=>$path,'sort_order'=>$data['sort_order'],'is_active'=>$request->boolean('is_active')]);
+  }catch(\Throwable $exception){
+   Storage::disk('public')->delete($path);
+   throw $exception;
+  }
+  return redirect()->route('admin.banners')->with('success','Banner added.');
+ }
+ public function bannerUpdate(Request $request,Banner $banner)
+ {
+  $data=$request->validate([
+   'image'=>'nullable|bail|file|mimes:jpg,jpeg,png,webp,gif,avif|extensions:jpg,jpeg,png,webp,gif,avif|max:5120',
+   'sort_order'=>'required|integer|min:0|max:65535',
+   'is_active'=>'nullable|boolean',
+  ]);
+  $oldImage=$banner->image;
+  $image=$request->file('image');
+  if($image){
+   $path=$image->store('banners','public');
+   if(!$path) return back()->withErrors(['image'=>'Unable to save this banner image.'])->withInput();
+   $data['image']=$path;
+  }
+  $data['is_active']=$request->boolean('is_active');
+  try{
+   $banner->update($data);
+  }catch(\Throwable $exception){
+   if($image) Storage::disk('public')->delete($path);
+   throw $exception;
+  }
+  if($image && !Storage::disk('public')->delete($oldImage)){
+   report(new \RuntimeException('The replaced banner image could not be deleted from storage.'));
+  }
+  return redirect()->route('admin.banners')->with('success','Banner updated.');
+ }
+ public function bannerDelete(Banner $banner)
+ {
+  $image=$banner->image;
+  $banner->delete();
+  if(!Storage::disk('public')->delete($image)){
+   report(new \RuntimeException('The deleted banner image could not be removed from storage.'));
+  }
+  return back()->with('success','Banner deleted.');
+ }
  public function categories(){return view('admin.categories',['categories'=>Category::withCount('products')->orderBy('sort_order')->paginate(15)->withQueryString()]);}
  public function categorySave(Request $r)
  {
