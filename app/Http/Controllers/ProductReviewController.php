@@ -30,15 +30,12 @@ class ProductReviewController extends Controller
         DB::transaction(function () use ($data, $product, $user) {
             ProductReview::updateOrCreate(
                 ['product_id' => $product->id, 'user_id' => $user->id],
-                ['rating' => $data['rating'], 'comment' => $data['comment'] ?? null],
+                ['rating' => $data['rating'], 'comment' => $data['comment'] ?? null, 'status' => 'Pending'],
             );
 
-            $product->update([
-                'rating' => $product->reviews()->avg('rating') ?? 0,
-                'reviews_count' => $product->reviews()->count(),
-            ]);
+            $product->refreshReviewStats();
         });
 
-        return back()->with('success', 'Your review has been saved.');
+        return back()->with('success', 'Your review has been submitted for approval.');
     }
 }

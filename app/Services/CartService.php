@@ -24,13 +24,13 @@ class CartService
     {
         return CartItem::where('session_id', $this->sid())
             ->pluck('qty', 'product_id')
-            ->map(fn ($value) => (int) $value)
+            ->map(fn ($value) => (float) $value)
             ->all();
     }
 
-    public function count(): int
+    public function count(): float
     {
-        return (int) CartItem::where('session_id', $this->sid())
+        return (float) CartItem::where('session_id', $this->sid())
             ->whereHas('product', fn ($query) => $query
                 ->where('status', 'active')
                 ->whereHas('category', fn ($category) => $category->where('is_active', true)))
@@ -45,33 +45,34 @@ class CartService
 
         return $rows->map(function ($row) {
             $product = $row->product;
-            if (!$product || $product->status !== 'active' || !$product->category?->is_active) {
+            if (!$product || $product->status !== 'active' || !$product->category?->is_active || $product->stock < 0.01) {
                 return null;
             }
 
             return [
                 'product' => $product,
-                'qty' => max(1, min((int) $row->qty, max(1, (int) $product->stock))),
+                'qty' => max(0.01, min((float) $row->qty, (float) $product->stock)),
             ];
         })->filter()->values();
     }
 
-    public function add(int $productId, int $qty = 1): bool
+    public function add(int $productId, float $qty = 1.0): bool
     {
         $product = Product::active()->find($productId);
-        if (!$product || $product->stock <= 0) {
+        $quantity = round($qty, 2);
+        if (!$product || $product->stock <= 0 || $quantity < 0.01) {
             return false;
         }
 
         $row = CartItem::firstOrNew(['session_id' => $this->sid(), 'product_id' => $productId]);
         $row->user_id = auth()->user()?->isAdmin() ? null : auth()->id();
-        $row->qty = min((int) $product->stock, ((int) $row->qty) + max(1, $qty));
+        $row->qty = min((float) $product->stock, round((float) $row->qty + $quantity, 2));
         $row->save();
 
         return true;
     }
 
-    public function set(int $productId, int $qty): void
+    public function set(int $productId, float $qty): void
     {
         $row = CartItem::where('session_id', $this->sid())->where('product_id', $productId)->first();
         if (!$row) {
@@ -79,12 +80,12 @@ class CartService
         }
 
         $product = Product::find($productId);
-        if (!$product || $product->stock < 1) {
+        if (!$product || $product->stock < 0.01) {
             $row->delete();
             return;
         }
 
-        $row->qty = max(1, min($qty, (int) $product->stock));
+        $row->qty = max(0.01, min(round($qty, 2), (float) $product->stock));
         $row->save();
     }
 
@@ -123,7 +124,7 @@ class CartService
     public function totals(bool $express = false): array
     {
         $items = $this->items();
-        $subtotal = $items->sum(fn ($item) => $item['product']->price * $item['qty']);
+        $subtotal = round($items->sum(fn ($item) => round($item['product']->price * $item['qty'], 2)), 2);
         $state = CartSession::where('session_id', $this->sid())->first();
         $requestedCode = strtoupper(trim((string) $state?->coupon_code));
 
@@ -140,7 +141,7 @@ class CartService
         foreach ($availableCoupons as $coupon) {
             $eligibleSubtotal = $items
                 ->filter(fn ($item) => (int) $item['product']->coupon_id === (int) $coupon->id)
-                ->sum(fn ($item) => $item['product']->price * $item['qty']);
+                ->sum(fn ($item) => round($item['product']->price * $item['qty'], 2));
             $result = $this->couponDiscount((float) $eligibleSubtotal, $coupon);
             if (isset($result['err'])) {
                 $couponError ??= $result['err'];
@@ -200,7 +201,7 @@ class CartService
         }
 
         return [
-            'discount' => (int) round(min($discount, $subtotal)),
+            'discount' => round(min($discount, $subtotal), 2),
             'code' => $coupon->code,
         ];
     }

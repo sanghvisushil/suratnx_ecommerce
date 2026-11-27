@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers;
-use App\Models\{Banner,Category,Coupon,Enquiry,Order,Product,Setting,User}; use Illuminate\Http\Request; use Illuminate\Support\Facades\Hash; use Illuminate\Support\Str; use Illuminate\Support\Facades\Storage; use Illuminate\Validation\Rule;
+use App\Models\{Banner,Category,Coupon,Enquiry,Order,Product,ProductReview,Setting,User}; use Illuminate\Http\Request; use Illuminate\Support\Facades\DB; use Illuminate\Support\Facades\Hash; use Illuminate\Support\Str; use Illuminate\Support\Facades\Storage; use Illuminate\Validation\Rule;
 class AdminController extends Controller {
  public function login()
  {
@@ -40,8 +40,9 @@ class AdminController extends Controller {
    'name'=>'required|string|max:190',
    'sku'=>['required','string','max:80',Rule::unique('products','sku')->ignore($product->id)],
    'price'=>'required|numeric|min:0',
+   'cost_price'=>'nullable|numeric|min:0',
    'mrp'=>'nullable|numeric|min:0|gte:price',
-   'stock'=>'required|integer|min:0',
+   'stock'=>'required|numeric|decimal:0,2|min:0',
    'width'=>'required|string|max:30',
    'fabric'=>'required|string|max:120',
    'usage'=>'required|string|max:190',
@@ -278,7 +279,55 @@ class AdminController extends Controller {
 
   return back()->with('success', 'Contact details and social links saved.');
  }
- public function reports(){ $monthly=Order::selectRaw('YEAR(created_at) as yr, MONTH(created_at) as mon, COUNT(*) as orders, SUM(total) as sales')->where('created_at','>=',now()->subMonths(11)->startOfMonth())->groupBy('yr','mon')->orderBy('yr')->orderBy('mon')->get(); $statuses=Order::selectRaw('status, COUNT(*) as total')->groupBy('status')->get(); return view('admin.reports',compact('monthly','statuses')); }
+ public function reports()
+ {
+  $monthSelect=DB::connection()->getDriverName()==='sqlite'
+   ? "CAST(strftime('%Y', created_at) AS INTEGER) as yr, CAST(strftime('%m', created_at) AS INTEGER) as mon"
+   : 'YEAR(created_at) as yr, MONTH(created_at) as mon';
+  $monthly=Order::selectRaw($monthSelect.', COUNT(*) as orders, SUM(total) as sales')->where('created_at','>=',now()->subMonths(11)->startOfMonth())->groupBy('yr','mon')->orderBy('yr')->orderBy('mon')->get();
+  $statuses=Order::selectRaw('status, COUNT(*) as total')->groupBy('status')->get();
+  $products=Product::with('category')->orderBy('name')->paginate(25,['*'],'products_page')->withQueryString();
+  $sales=DB::table('order_items as items')
+   ->join('orders','orders.id','=','items.order_id')
+   ->where('orders.status','<>','Cancelled')
+   ->whereIn('items.product_id',$products->getCollection()->modelKeys())
+   ->selectRaw('items.product_id, SUM(items.qty) as units_sold, SUM(ROUND(items.qty * items.price, 2)) as revenue, SUM(CASE WHEN items.cost_price IS NULL THEN 1 ELSE 0 END) as uncosted_lines, SUM(ROUND(items.qty * COALESCE(items.cost_price, 0), 2)) as cost_total')
+   ->groupBy('items.product_id')
+   ->get()
+   ->keyBy('product_id');
+
+  $products->getCollection()->transform(function ($product) use ($sales) {
+   $productSales=$sales->get($product->id);
+   $revenue=(float)($productSales->revenue??0);
+   $costIsComplete=$productSales && (int)$productSales->uncosted_lines===0;
+   $profit=$costIsComplete ? $revenue-(float)$productSales->cost_total : null;
+   $product->setAttribute('report_units_sold',(float)($productSales->units_sold??0));
+   $product->setAttribute('report_revenue',$revenue);
+   $product->setAttribute('report_profit',$profit);
+   $product->setAttribute('report_margin',$profit!==null && $revenue>0 ? $profit/$revenue*100 : null);
+   $product->setAttribute('report_inventory_value',$product->cost_price===null ? null : $product->stock*$product->cost_price);
+   return $product;
+  });
+
+  return view('admin.reports',compact('monthly','statuses','products'));
+ }
+ public function reviews(Request $request)
+ {
+  $status=$request->input('status');
+  $reviews=ProductReview::with(['product','user'])
+   ->when(in_array($status,['Pending','Approved','Rejected'],true),fn($query)=>$query->where('status',$status))
+   ->latest()
+   ->paginate(20)
+   ->withQueryString();
+  return view('admin.reviews',compact('reviews','status'));
+ }
+ public function reviewUpdate(Request $request,ProductReview $review)
+ {
+  $data=$request->validate(['status'=>'required|in:Approved,Rejected']);
+  $review->update($data);
+  $review->product?->refreshReviewStats();
+  return back()->with('success','Review status updated.');
+ }
  public function profile(){return view('admin.profile');}
  public function profileSave(Request $r)
  {

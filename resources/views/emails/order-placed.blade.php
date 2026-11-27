@@ -46,7 +46,7 @@
                             <strong>{{ $item['name'] }}</strong><br>
                             <span style="color:#6b6259;font-size:12px">{{ $item['sku'] }}</span>
                         </td>
-                        <td align="right" style="border-bottom:1px solid #e5ded2;white-space:nowrap">{{ $item['qty'] }} m</td>
+                        <td align="right" style="border-bottom:1px solid #e5ded2;white-space:nowrap">{{ number_format((float) $item['qty'], 2) }} m</td>
                         <td align="right" style="border-bottom:1px solid #e5ded2;white-space:nowrap">₹{{ number_format($item['price'], 2) }}/m</td>
                         <td align="right" style="border-bottom:1px solid #e5ded2;white-space:nowrap">₹{{ number_format($item['total'], 2) }}</td>
                     </tr>

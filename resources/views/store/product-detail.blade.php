@@ -146,9 +146,9 @@
                             <div class="product-quantity-control">
                                 <label class="qty-label" for="product-quantity">Quantity <span>(metres)</span></label>
                                 <div class="qty">
-                                    <button type="button" data-qty-step="-1" aria-label="Remove one metre">−</button>
-                                    <input id="product-quantity" type="number" name="qty" min="1" max="{{ min(1000, $product->stock) }}" value="1" required inputmode="numeric" data-product-quantity>
-                                    <button type="button" data-qty-step="1" aria-label="Add one metre">+</button>
+                                    <button type="button" data-qty-step="-0.01" aria-label="Remove 0.01 metres">−</button>
+                                    <input id="product-quantity" type="number" name="qty" min="0.01" step="0.01" max="{{ min(1000, $product->stock) }}" value="1" required inputmode="decimal" data-product-quantity>
+                                    <button type="button" data-qty-step="0.01" aria-label="Add 0.01 metres">+</button>
                                 </div>
                             </div>
                             <p class="pd-total">Total: <b data-product-total>₹{{ number_format((float) $product->price, 2) }}</b></p>
@@ -243,8 +243,8 @@
         if (!quantity) return;
         const minimum = Number(quantity.min) || 1;
         const maximum = Number(quantity.max) || 1000;
-        const value = Math.max(minimum, Math.min(maximum, Number(quantity.value) || minimum));
-        quantity.value = String(value);
+        const value = Math.round(Math.max(minimum, Math.min(maximum, Number(quantity.value) || minimum)) * 100) / 100;
+        quantity.value = value.toFixed(2);
         page.querySelector('[data-qty-step="-1"]')?.toggleAttribute('disabled', value <= minimum);
         page.querySelector('[data-qty-step="1"]')?.toggleAttribute('disabled', value >= maximum);
         if (total) total.textContent = `₹${money.format(price * value)}`;
@@ -253,7 +253,7 @@
     page.querySelectorAll('[data-qty-step]').forEach((button) => {
         button.addEventListener('click', () => {
             if (!quantity) return;
-            quantity.value = String((Number(quantity.value) || 1) + Number(button.dataset.qtyStep));
+            quantity.value = (Math.round(((Number(quantity.value) || 1) + Number(button.dataset.qtyStep)) * 100) / 100).toFixed(2);
             updateQuantity();
         });
     });

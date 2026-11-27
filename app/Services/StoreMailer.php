@@ -56,9 +56,9 @@ class StoreMailer
         $items = $order->items->map(fn ($item) => [
             'name' => $item->name,
             'sku' => $item->sku,
-            'qty' => (int) $item->qty,
+            'qty' => (float) $item->qty,
             'price' => (float) $item->price,
-            'total' => (float) $item->price * (int) $item->qty,
+            'total' => (float) $item->price * (float) $item->qty,
             'image' => $item->image ? url('storage/'.$item->image) : null,
         ])->all();
 

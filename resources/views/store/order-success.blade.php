@@ -70,7 +70,7 @@
                             @endif
                             <div class="order-success-item-info">
                                 <strong>{{ $item->name }}</strong>
-                                <span>{{ $item->qty }} m × ₹{{ number_format((float) $item->price, 2) }}</span>
+                                <span>{{ number_format((float) $item->qty, 2) }} m × ₹{{ number_format((float) $item->price, 2) }}</span>
                             </div>
                             <strong class="order-success-item-price">₹{{ number_format((float) $item->qty * $item->price, 2) }}</strong>
                         </div>

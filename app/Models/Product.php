@@ -11,10 +11,18 @@ use Illuminate\Support\Facades\Storage;
 class Product extends Model
 {
     protected $fillable = [
-        'category_id', 'coupon_id', 'name', 'slug', 'sku', 'price', 'mrp', 'stock', 'width', 'fabric', 'usage',
+        'category_id', 'coupon_id', 'name', 'slug', 'sku', 'price', 'cost_price', 'mrp', 'stock', 'width', 'fabric', 'usage',
         'care', 'colors', 'description', 'tags', 'art', 'status', 'rating', 'reviews_count',
     ];
-    protected $casts = ['tags' => 'array', 'art' => 'array', 'price' => 'float', 'mrp' => 'float', 'rating' => 'float'];
+    protected $casts = [
+        'tags' => 'array',
+        'art' => 'array',
+        'price' => 'float',
+        'cost_price' => 'float',
+        'mrp' => 'float',
+        'stock' => 'float',
+        'rating' => 'float',
+    ];
 
     public function getRouteKeyName(): string { return 'slug'; }
 
@@ -22,6 +30,15 @@ class Product extends Model
     public function coupon(): BelongsTo { return $this->belongsTo(Coupon::class); }
     public function images(): HasMany { return $this->hasMany(ProductImage::class)->orderBy('sort_order'); }
     public function reviews(): HasMany { return $this->hasMany(ProductReview::class); }
+
+    public function refreshReviewStats(): void
+    {
+        $approvedReviews = $this->reviews()->approved();
+        $this->update([
+            'rating' => $approvedReviews->avg('rating') ?? 0,
+            'reviews_count' => $approvedReviews->count(),
+        ]);
+    }
 
     public function scopeActive(Builder $q): Builder
     {

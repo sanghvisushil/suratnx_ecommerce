@@ -4,7 +4,7 @@
 <main class="sec cart-page">
     <div class="wrap">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ route('home') }}">Home</a><span class="sep">/</span><span>Cart</span></nav>
-        <div class="page-head"><h1>Shopping Cart</h1><p>{{ $totals['items']->count() }} fabric{{ $totals['items']->count() === 1 ? '' : 's' }} · {{ $totals['meters'] }} metres</p></div>
+        <div class="page-head"><h1>Shopping Cart</h1><p>{{ $totals['items']->count() }} fabric{{ $totals['items']->count() === 1 ? '' : 's' }} · {{ number_format((float) $totals['meters'], 2) }} metres</p></div>
         @if($totals['items']->isEmpty())
             <div class="cart-empty box">
                 <div class="cart-empty-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></div>
@@ -44,16 +44,16 @@
                                 <div class="cart-item-info">
                                     <h4><a href="{{ route('product', $product) }}">{{ $product->name }}</a></h4>
                                     <div class="m">{{ $product->sku }} · ₹{{ number_format((float) $product->price, 2) }} / metre</div>
-                                    @if($product->stock < 20)<div class="m cart-stock-note">Only {{ $product->stock }} m left in stock</div>@endif
+                                    @if($product->stock < 20)<div class="m cart-stock-note">Only {{ number_format((float) $product->stock, 2) }} m left in stock</div>@endif
                                     <div class="acts">
                                         <button class="link" type="submit" form="remove-cart-item-{{ $product->id }}">Remove</button>
                                     </div>
                                 </div>
                                 <div class="cart-item-total">
                                     <div class="qty sm">
-                                        <button type="button" data-qty-step="-1" aria-label="Remove one metre from {{ $product->name }}">−</button>
-                                        <input aria-label="Metres of {{ $product->name }}" type="number" name="qty[{{ $product->id }}]" min="1" max="{{ max(1, $product->stock) }}" value="{{ $item['qty'] }}">
-                                        <button type="button" data-qty-step="1" aria-label="Add one metre of {{ $product->name }}">+</button>
+                                        <button type="button" data-qty-step="-0.01" aria-label="Remove 0.01 metres from {{ $product->name }}">−</button>
+                                        <input aria-label="Metres of {{ $product->name }}" type="number" name="qty[{{ $product->id }}]" min="0.01" step="0.01" max="{{ max(0.01, $product->stock) }}" value="{{ number_format((float) $item['qty'], 2, '.', '') }}">
+                                        <button type="button" data-qty-step="0.01" aria-label="Add 0.01 metres of {{ $product->name }}">+</button>
                                     </div>
                                     <b data-line-total>₹{{ number_format((float) $product->price * $item['qty'], 2) }}</b>
                                 </div>
@@ -94,7 +94,7 @@
                     @endif --}}
                     
                     <p id="cart-coupon-applied" class="coupon-applied" @if(!$totals['coupon']) hidden @endif><span id="cart-coupon-code">{{ $totals['coupon'] }} applied</span><span>− ₹<span id="cart-discount">{{ number_format($totals['discount'], 2) }}</span></span></p>
-                    <div class="sum-r"><span>Subtotal (<span id="cart-meters">{{ $totals['meters'] }}</span> m)</span><span>₹<span id="cart-subtotal">{{ number_format($totals['sub'], 2) }}</span></span></div>
+                    <div class="sum-r"><span>Subtotal (<span id="cart-meters">{{ number_format((float) $totals['meters'], 2) }}</span> m)</span><span>₹<span id="cart-subtotal">{{ number_format($totals['sub'], 2) }}</span></span></div>
                     <div id="cart-discount-row" class="sum-r" @if($totals['discount'] <= 0) hidden @endif><span>Discount</span><span class="g">− ₹<span id="cart-discount-total">{{ number_format($totals['discount'], 2) }}</span></span></div>
                     <div class="sum-r"><span>Shipping</span><span id="cart-shipping">{{ $totals['ship'] > 0 ? '₹' . number_format($totals['ship'], 2) : 'FREE' }}</span></div>
                     <div class="sum-r"><span>GST ({{ number_format($totals['taxRate'], 2) }}%)</span><span>₹<span id="cart-tax">{{ number_format($totals['tax'], 2) }}</span></span></div>
@@ -122,8 +122,8 @@
 
         const refreshLineTotal = (input) => {
             const row = input.closest('.cart-item');
-            const quantity = Math.max(Number(input.min), Math.min(Number(input.max), Number(input.value) || 1));
-            input.value = quantity;
+            const quantity = Math.round(Math.max(Number(input.min), Math.min(Number(input.max), Number(input.value) || 1)) * 100) / 100;
+            input.value = quantity.toFixed(2);
             row.querySelector('[data-line-total]').textContent = `₹${formatMoney(Number(row.dataset.unitPrice) * quantity)}`;
         };
 
@@ -196,7 +196,7 @@
                         : 'You have unlocked <b>free shipping</b>.';
                     freeShipping.querySelector('i > b').style.width = `${result.freeShippingLimit > 0 ? Math.min(100, ((result.subtotal - result.discount) / result.freeShippingLimit) * 100) : 100}%`;
 
-                    document.querySelector('.cart-page .page-head p').textContent = `${result.items.length} fabric${result.items.length === 1 ? '' : 's'} · ${result.meters} metres`;
+                    document.querySelector('.cart-page .page-head p').textContent = `${result.items.length} fabric${result.items.length === 1 ? '' : 's'} · ${Number(result.meters).toFixed(2)} metres`;
                     updateStatus.textContent = 'Cart quantities and prices updated.';
                     return true;
                 } catch (error) {
@@ -235,7 +235,7 @@
         form.querySelectorAll('.cart-item [data-qty-step]').forEach((button) => {
             button.addEventListener('click', () => {
                 const input = button.parentElement.querySelector('input');
-                input.value = Math.max(Number(input.min), Math.min(Number(input.max), Number(input.value) + Number(button.dataset.qtyStep)));
+                input.value = (Math.round(Math.max(Number(input.min), Math.min(Number(input.max), Number(input.value) + Number(button.dataset.qtyStep))) * 100) / 100).toFixed(2);
                 refreshLineTotal(input);
                 scheduleCartUpdate(0);
             });

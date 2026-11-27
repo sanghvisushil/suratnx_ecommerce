@@ -2,6 +2,7 @@
 namespace App\Providers;
 use App\Models\Enquiry;
 use App\Models\Order;
+use App\Models\ProductReview;
 use App\Models\ReturnRequest;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\ServiceProvider;
@@ -35,6 +36,11 @@ class AppServiceProvider extends ServiceProvider
      'label' => 'Return requests',
      'count' => ReturnRequest::where('status', 'Requested')->count(),
      'url' => route('admin.returns'),
+    ],
+    [
+     'label' => 'Reviews to approve',
+     'count' => ProductReview::where('status', 'Pending')->count(),
+     'url' => route('admin.reviews', ['status' => 'Pending']),
     ],
    ]);
   });

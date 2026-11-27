@@ -39,7 +39,7 @@
     @elseif(auth()->check() && !auth()->user()->isAdmin())
         <p class="product-review-notice">
             @if($alreadyReviewed)
-                You have already reviewed this fabric.
+                Your review is awaiting approval or has already been published.
             @else
                 Once your order is marked delivered, open <a href="{{ route('account') }}#orders">My Account → My Orders</a> and select “Rate this product”. The review form will also become available here.
             @endif

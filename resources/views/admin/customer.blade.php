@@ -54,7 +54,7 @@
                     <tr>
                         <td>{{ $order->order_no }}</td>
                         <td>{{ $order->created_at->format('d M Y') }}</td>
-                        <td>@foreach($order->items as $item)<div>{{ $item->name }} × {{ $item->qty }}</div>@endforeach</td>
+                        <td>@foreach($order->items as $item)<div>{{ $item->name }} × {{ number_format((float) $item->qty, 2) }} m</div>@endforeach</td>
                         <td>₹{{ number_format($order->total, 2) }}</td>
                         <td>{{ $order->status }}</td>
                         <td>{{ $order->payment_status }}</td>

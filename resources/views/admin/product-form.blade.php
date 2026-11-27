@@ -82,6 +82,14 @@
                 </div>
 
                 <div class="field">
+                    <label for="fabric-cost-price">Cost per metre (₹)</label>
+                    <input id="fabric-cost-price" type="number" min="0" step="0.01"
+                           name="cost_price" value="{{ old('cost_price', $product->cost_price) }}">
+                    <small>Used for profit reports and saved with future orders.</small>
+                    @error('cost_price') <small class="text-danger">{{ $message }}</small> @enderror
+                </div>
+
+                <div class="field">
                     <label for="fabric-mrp">MRP (₹)</label>
                     <input id="fabric-mrp" type="number" min="0" step="0.01"
                            name="mrp" value="{{ old('mrp', $product->mrp) }}">
@@ -89,7 +97,7 @@
 
                 <div class="field">
                     <label for="fabric-stock">Stock (metres) *</label>
-                    <input id="fabric-stock" type="number" min="0"
+                    <input id="fabric-stock" type="number" min="0" step="0.01"
                            name="stock" required value="{{ old('stock', $product->stock ?? 0) }}">
                 </div>
 

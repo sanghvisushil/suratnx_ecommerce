@@ -27,6 +27,7 @@
                 <a class="{{ request()->routeIs('admin.coupons') ? 'on' : '' }}" href="{{ route('admin.coupons') }}">◇ Coupons</a>
                 <a class="{{ request()->routeIs('admin.enquiries') ? 'on' : '' }}" href="{{ route('admin.enquiries') }}">✉ Enquiries</a>
                 <a class="{{ request()->routeIs('admin.returns*') ? 'on' : '' }}" href="{{ route('admin.returns') }}">↩ Returns</a>
+                <a class="{{ request()->routeIs('admin.reviews*') ? 'on' : '' }}" href="{{ route('admin.reviews') }}">★ Reviews</a>
                 <a class="{{ request()->routeIs('admin.reports') ? 'on' : '' }}" href="{{ route('admin.reports') }}">▥ Reports</a>
                 <a class="{{ request()->routeIs('admin.settings*') ? 'on' : '' }}" href="{{ route('admin.settings') }}">⚙ Settings</a>
                 <a class="{{ request()->routeIs('admin.profile*') ? 'on' : '' }}" href="{{ route('admin.profile') }}">♙ Profile</a>

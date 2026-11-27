@@ -91,7 +91,7 @@
                         @foreach($order->items as $item)
                             <div class="mini track-item">
                                 @if($item->image)<img src="{{ asset('storage/' . $item->image) }}" alt="{{ $item->name }}">@else<div class="fabric-art track-fabric-art">SN</div>@endif
-                                <div class="grow"><b>{{ $item->name }}</b><span>{{ $item->sku }} · {{ $item->qty }} m × ₹{{ number_format((float) $item->price, 2) }}</span></div>
+                                <div class="grow"><b>{{ $item->name }}</b><span>{{ $item->sku }} · {{ number_format((float) $item->qty, 2) }} m × ₹{{ number_format((float) $item->price, 2) }}</span></div>
                                 <strong>₹{{ number_format((float) $item->price * $item->qty, 2) }}</strong>
                             </div>
                         @endforeach

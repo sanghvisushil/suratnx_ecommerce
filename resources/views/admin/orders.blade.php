@@ -47,7 +47,7 @@
                                                 @endif
                                                 <span class="admin-order-item-placeholder" @if($itemImage) hidden @endif aria-hidden="true">No image</span>
                                             </span>
-                                            <span>{{ $item->name }} ({{ $item->sku }}) × {{ $item->qty }} — ₹{{ number_format($item->price, 2) }}</span>
+                                            <span>{{ $item->name }} ({{ $item->sku }}) × {{ number_format((float) $item->qty, 2) }} m — ₹{{ number_format($item->price, 2) }}</span>
                                         </div>
                                     @endforeach
                                     <strong>Status timeline</strong>
@@ -76,7 +76,7 @@
                                             @endif
                                             <span class="admin-order-item-placeholder" @if($itemImage) hidden @endif aria-hidden="true">No image</span>
                                         </span>
-                                        <span>{{ $item->name }} × {{ $item->qty }}</span>
+                                        <span>{{ $item->name }} × {{ number_format((float) $item->qty, 2) }} m</span>
                                     </div>
                                 @endforeach
                             </div>

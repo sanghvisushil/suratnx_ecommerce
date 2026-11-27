@@ -17,7 +17,7 @@
                     <p>{{ $order->returnRequest->customerStatusMessage() }}</p>
                 </div>
                 @if($order->returnRequest->orderItem)
-                    <p>Product: <strong>{{ $order->returnRequest->orderItem->name }}</strong> · SKU {{ $order->returnRequest->orderItem->sku }} · {{ $order->returnRequest->orderItem->qty }} m</p>
+                    <p>Product: <strong>{{ $order->returnRequest->orderItem->name }}</strong> · SKU {{ $order->returnRequest->orderItem->sku }} · {{ number_format((float) $order->returnRequest->orderItem->qty, 2) }} m</p>
                 @endif
                 <p>Reason: {{ $order->returnRequest->reason }}</p>
                 <p>{{ $order->returnRequest->details }}</p>
@@ -45,7 +45,7 @@
                         <select id="return-item-{{ $order->id }}" name="order_item_id" required>
                             <option value="">Choose a product</option>
                             @foreach($order->items as $item)
-                                <option value="{{ $item->id }}" @selected(old('order_item_id') == $item->id)>{{ $item->name }} · SKU {{ $item->sku }} · {{ $item->qty }} m</option>
+                                <option value="{{ $item->id }}" @selected(old('order_item_id') == $item->id)>{{ $item->name }} · SKU {{ $item->sku }} · {{ number_format((float) $item->qty, 2) }} m</option>
                             @endforeach
                         </select>
                     </div>

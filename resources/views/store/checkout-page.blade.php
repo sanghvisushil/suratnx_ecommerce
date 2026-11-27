@@ -119,7 +119,7 @@
                                 @else
                                     <div class="fabric-art checkout-fabric-art">SN</div>
                                 @endif
-                                <div class="grow"><b>{{ $item['product']->name }}</b><span>{{ $item['qty'] }} m × ₹{{ number_format((float) $item['product']->price, 2) }}</span></div>
+                                <div class="grow"><b>{{ $item['product']->name }}</b><span>{{ number_format((float) $item['qty'], 2) }} m × ₹{{ number_format((float) $item['product']->price, 2) }}</span></div>
                                 <b>₹{{ number_format((float) $item['product']->price * $item['qty'], 2) }}</b>
                             </div>
                         @endforeach

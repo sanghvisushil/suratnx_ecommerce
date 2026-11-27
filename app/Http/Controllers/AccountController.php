@@ -25,6 +25,7 @@ class AccountController extends Controller
         ]);
         $reviewedProductIds = ProductReview::query()
             ->where('user_id', $user->id)
+            ->where('status', '<>', 'Rejected')
             ->pluck('product_id')
             ->map(fn ($productId) => (int) $productId)
             ->all();
@@ -145,7 +146,7 @@ class AccountController extends Controller
 
             foreach ($quantities as $productId => $quantity) {
                 $product = $products->get($productId);
-                if (!$product || $product->stock < ($quantity + (int) ($cartQuantities[$productId] ?? 0))) {
+                if (!$product || $product->stock < ($quantity + (float) ($cartQuantities[$productId] ?? 0))) {
                     throw ValidationException::withMessages([
                         'order' => 'One or more fabrics from this order are unavailable in the requested quantity.',
                     ]);
@@ -153,7 +154,7 @@ class AccountController extends Controller
             }
 
             foreach ($quantities as $productId => $quantity) {
-                if (!$cart->add((int) $productId, (int) $quantity)) {
+                if (!$cart->add((int) $productId, (float) $quantity)) {
                     throw ValidationException::withMessages(['order' => 'A fabric from this order is no longer available.']);
                 }
             }

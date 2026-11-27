@@ -30,13 +30,14 @@ This package contains the Laravel application source, MySQL migrations/seed data
 - Customer demo: `demo@suratnx.com` / `demo123` (development only; remove/change before deployment).
 
 ## Included workflows
-- Responsive storefront, database-backed categories/products/search/filter/sorting, product details and related fabrics.
-- Cart quantity changes, coupon validation, shipping totals, server-side price/stock checks, transactional order placement.
+- Responsive storefront, database-backed categories/products/search/filter/sorting, including fabric composition, colour and width filters; product details and related fabrics.
+- Cart quantity changes in 0.01 metre increments, coupon validation, shipping totals, server-side price/stock checks, transactional order placement.
 - Registration/login/logout, password reset by email, profile update, password change, saved checkout addresses, account order list, return requests, and order tracking.
-- Verified-purchase product reviews with one review per customer/product and dynamically updated product ratings.
+- Verified-purchase product reviews with one review per customer/product, admin approval, and dynamically updated ratings from approved reviews.
 - SMTP-ready enquiry, newsletter, order-confirmation, payment-confirmation, and fulfilment-status emails.
 - Admin-editable homepage hero, About introduction, customer policies, contact details, shipping fees, and GST.
-- Admin login with role middleware, dashboard metrics, fabric CRUD/multi-image uploads, categories, order status/courier/tracking updates, customers, coupons, enquiries and store settings.
+- Admin login with role middleware, dashboard metrics, fabric CRUD/multi-image uploads, categories, order status/courier/tracking updates, customers, coupons, review moderation, enquiries and store settings.
+- Product sales, gross profit/margin and current inventory-value reports. Enter each fabric's cost per metre in Admin > Fabrics for cost reporting. Cost is snapshotted for new orders; earlier orders have no cost snapshot and cannot show historical profit.
 - Contact form and newsletter subscriptions saved in MySQL; CSRF protection and validation on forms.
 
 ## Important production configuration
@@ -45,6 +46,7 @@ This package contains the Laravel application source, MySQL migrations/seed data
 - Orders, stock reservations, and order items are committed together before redirecting to PayU. The callback and webhook are idempotent, so a lost browser response can still be reconciled by PayU's webhook. Pending or failed PayU orders reserve stock for up to 30 minutes and are then cancelled/restocked by the Laravel scheduler. Run `php artisan schedule:work` while developing. In production, run `php artisan schedule:run` once per minute using cron or Windows Task Scheduler.
 - Automatic gateway refunds are not implemented. Cancelling a paid order does not mark it refunded; process the refund in the payment provider, then update the order's payment status in Admin.
 - The configured GST percentage is applied to discounted product value; shipping is excluded. Product-specific HSN slabs and tax-inclusive pricing are not modeled, so confirm the applicable tax treatment before production.
+- Product profit reports show gross product revenue before order-level discounts, tax and shipping. Inventory value uses the current product cost; historical order profit is available only when an order item has a saved cost snapshot.
 - Store identity, homepage/About/policy/footer copy, and social URLs are editable in Admin > Settings. UI labels, layout structure, and some product fallback text remain code-defined; this is a focused store-content editor, not a general page builder.
 - Customers may request a return within the configurable Admin > Settings delivery window (1-60 days); admins can review and update status. Return approval does not issue a payment-provider refund.
 - Email is sent synchronously. Delivery failures are logged, but there is no queue/retry dashboard yet.
@@ -53,4 +55,4 @@ This package contains the Laravel application source, MySQL migrations/seed data
 - Existing design CSS is preserved under `public/css`. The old localStorage-based JavaScript has been excluded from the runnable project. The live pages use Blade forms and database-backed workflows; JavaScript is limited to UI interactions.
 
 ## Validation status
-Routes, PHP syntax, and Blade compilation have been checked. A configured MySQL database and PayU merchant account were not used for end-to-end testing here. Run `php artisan migrate --seed` and test successful, failed, and interrupted payments with PayU test credentials before production use.
+Run `php artisan test` for the focused storefront filters, fractional checkout quantities, review approval, and product report tests. The test suite uses an in-memory SQLite database. A configured production MySQL database and PayU merchant account are not covered by those tests; test successful, failed, and interrupted payments with PayU test credentials before production use.

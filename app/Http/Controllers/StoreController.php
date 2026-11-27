@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{Banner, Category, Product, Setting, Order};
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 class StoreController extends Controller
@@ -20,6 +21,7 @@ class StoreController extends Controller
         'products' => Product::active()->with(['category', 'images', 'coupon'])->whereJsonContains('tags', $tag)->latest()->take(8)->get(),
       ]]);
     $testimonials = \App\Models\ProductReview::query()
+      ->approved()
       ->whereNotNull('comment')
       ->where('comment', '<>', '')
       ->with(['user', 'product'])
@@ -57,6 +59,22 @@ class StoreController extends Controller
     $maxInput = $request->input('max');
     $minimumPrice = is_numeric($minInput) && is_finite((float) $minInput) && (float) $minInput >= 0 ? (string) $minInput : null;
     $maximumPrice = is_numeric($maxInput) && is_finite((float) $maxInput) && (float) $maxInput >= 0 ? (string) $maxInput : null;
+    $fabricOptions = Product::active()->whereNotNull('fabric')->where('fabric', '<>', '')->distinct()->orderBy('fabric')->pluck('fabric');
+    $widthOptions = Product::active()->whereNotNull('width')->where('width', '<>', '')->distinct()->orderBy('width')->pluck('width');
+    $colorOptions = Product::active()
+      ->whereNotNull('colors')
+      ->where('colors', '<>', '')
+      ->distinct()
+      ->pluck('colors')
+      ->flatMap(fn ($colors) => preg_split('/[,;|]/', $colors) ?: [])
+      ->map(fn ($color) => trim($color))
+      ->filter()
+      ->unique(fn ($color) => mb_strtolower($color))
+      ->sort()
+      ->values();
+    $selectedFabrics = $this->selectedOptions($request->input('fabric'), $fabricOptions);
+    $selectedColors = $this->selectedOptions($request->input('colors'), $colorOptions);
+    $selectedWidths = $this->selectedOptions($request->input('width'), $widthOptions);
     $shopFilters = array_filter([
       'q' => $search !== '' ? $search : null,
       'cat' => $categorySlug !== '' ? $categorySlug : null,
@@ -64,6 +82,9 @@ class StoreController extends Controller
       'min' => $minimumPrice,
       'max' => $maximumPrice,
       'stock' => $inStock ? '1' : null,
+      'fabric' => $selectedFabrics ?: null,
+      'colors' => $selectedColors ?: null,
+      'width' => $selectedWidths ?: null,
       'sort' => $sort,
     ], fn($value) => $value !== null && $value !== '');
 
@@ -91,6 +112,39 @@ class StoreController extends Controller
     }
     if ($inStock) {
       $query->where('stock', '>', 0);
+    }
+    if ($selectedFabrics) {
+      $query->whereIn('fabric', $selectedFabrics);
+    }
+    if ($selectedWidths) {
+      $query->whereIn('width', $selectedWidths);
+    }
+    if ($selectedColors) {
+      $query->where(function ($colorQuery) use ($selectedColors) {
+        foreach ($selectedColors as $colorIndex => $color) {
+          $color = mb_strtolower($color);
+          $patterns = [$color];
+          foreach ([',', ';', '|'] as $separator) {
+            $patterns[] = $color . $separator . '%';
+            $patterns[] = $color . $separator . ' %';
+            $patterns[] = $color . ' ' . $separator . '%';
+            $patterns[] = $color . ' ' . $separator . ' %';
+            $patterns[] = '%' . $separator . $color . $separator . '%';
+            $patterns[] = '%' . $separator . ' ' . $color . $separator . '%';
+            $patterns[] = '%' . $separator . ' ' . $color . ' ' . $separator . '%';
+            $patterns[] = '%' . $separator . $color;
+            $patterns[] = '%' . $separator . ' ' . $color;
+          }
+
+          $colorQuery->where(function ($tokenQuery) use ($patterns) {
+            foreach ($patterns as $patternIndex => $pattern) {
+              $patternIndex === 0
+                ? $tokenQuery->whereRaw('LOWER(colors) LIKE ?', [$pattern])
+                : $tokenQuery->orWhereRaw('LOWER(colors) LIKE ?', [$pattern]);
+            }
+          }, null, null, $colorIndex === 0 ? 'and' : 'or');
+        }
+      });
     }
 
     switch ($sort) {
@@ -166,6 +220,9 @@ class StoreController extends Controller
       'activeCategory',
       'categoryProductCount',
       'collections',
+      'fabricOptions',
+      'colorOptions',
+      'widthOptions',
       'shopTitle',
       'shopDescription',
       'sort',
@@ -175,12 +232,15 @@ class StoreController extends Controller
   public function product(Product $product)
   {
     abort_unless($product->status === 'active' && $product->category()->where('is_active', true)->exists(), 404);
-    $product->load(['category', 'images', 'coupon', 'reviews.user']);
-    $product->rating = (float) ($product->reviews()->avg('rating') ?? 0);
-    $product->reviews_count = (int) $product->reviews()->count();
+    $product->load(['category', 'images', 'coupon']);
+    $product->rating = (float) ($product->reviews()->approved()->avg('rating') ?? 0);
+    $product->reviews_count = (int) $product->reviews()->approved()->count();
     $related = Product::active()->with(['category', 'images', 'coupon'])->where('category_id', $product->category_id)->whereKeyNot($product->id)->take(4)->get();
-    $reviews = $product->reviews()->with('user')->latest()->paginate(6);
-    $alreadyReviewed = auth()->check() && $product->reviews()->where('user_id', auth()->id())->exists();
+    $reviews = $product->reviews()->approved()->with('user')->latest()->paginate(6);
+    $customerReview = auth()->check()
+      ? $product->reviews()->where('user_id', auth()->id())->first()
+      : null;
+    $alreadyReviewed = $customerReview && $customerReview->status !== 'Rejected';
     $canReview = auth()->check() && !$alreadyReviewed && \App\Models\Order::where('user_id', auth()->id())->where('status', 'Delivered')->whereHas('items', fn($q) => $q->where('product_id', $product->id))->exists();
     return view('store.product-detail', compact('product', 'related', 'reviews', 'canReview', 'alreadyReviewed'));
   }
@@ -204,5 +264,18 @@ class StoreController extends Controller
       ? auth()->user()->orders()->with('items')->take(5)->get()
       : collect();
     return view('store.track', compact('order', 'recentOrders', 'contact'));
+  }
+
+  private function selectedOptions(mixed $input, Collection $options): array
+  {
+    if (!is_array($input)) {
+      return [];
+    }
+
+    return collect(array_slice($input, 0, 20))
+      ->filter(fn ($value) => is_string($value) && mb_strlen($value) <= 120 && $options->contains($value))
+      ->unique()
+      ->values()
+      ->all();
   }
 }

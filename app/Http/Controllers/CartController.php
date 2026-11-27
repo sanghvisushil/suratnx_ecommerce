@@ -17,11 +17,11 @@ class CartController extends Controller
     {
         $data = $request->validate([
             'product_id' => 'required|integer|exists:products,id',
-            'qty' => 'nullable|integer|min:1|max:1000',
+            'qty' => 'nullable|numeric|decimal:0,2|min:0.01|max:1000',
             'buy_now' => 'nullable|boolean',
         ]);
         $product = Product::active()->find($data['product_id']);
-        $quantity = (int) ($data['qty'] ?? 1);
+        $quantity = (float) ($data['qty'] ?? 1);
 
         if (!$product || !$cart->add((int) $data['product_id'], $quantity)) {
             return back()->withErrors(['cart' => 'This fabric is unavailable or out of stock.']);
@@ -36,9 +36,12 @@ class CartController extends Controller
 
     public function update(Request $request, CartService $cart)
     {
-        $data = $request->validate(['qty' => 'required|array', 'qty.*' => 'required|integer|min:1|max:1000']);
+        $data = $request->validate([
+            'qty' => 'required|array',
+            'qty.*' => 'required|numeric|decimal:0,2|min:0.01|max:1000',
+        ]);
         foreach ($data['qty'] as $id => $quantity) {
-            $cart->set((int) $id, (int) $quantity);
+            $cart->set((int) $id, (float) $quantity);
         }
 
         if ($request->expectsJson()) {
@@ -59,7 +62,7 @@ class CartController extends Controller
                 'taxRate' => (float) $totals['taxRate'],
                 'tax' => (float) $totals['tax'],
                 'total' => (float) $totals['total'],
-                'meters' => (int) $totals['meters'],
+                'meters' => (float) $totals['meters'],
                 'freeShippingLimit' => (float) \App\Models\Setting::get('free_ship'),
                 'couponError' => $totals['couponErr'],
             ]);

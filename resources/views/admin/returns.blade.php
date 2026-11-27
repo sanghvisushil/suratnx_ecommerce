@@ -35,7 +35,7 @@
                         @endif
                         <div>
                             <strong>{{ $item->name }} @if((int) $returnRequest->order_item_id === (int) $item->id)<span class="return-product-badge">Requested return</span>@endif</strong>
-                            <span>SKU: {{ $item->sku }} · {{ $item->qty }} m × ₹{{ number_format((float) $item->price, 2) }}</span>
+                            <span>SKU: {{ $item->sku }} · {{ number_format((float) $item->qty, 2) }} m × ₹{{ number_format((float) $item->price, 2) }}</span>
                         </div>
                         <b>₹{{ number_format((float) $item->qty * $item->price, 2) }}</b>
                     </div>

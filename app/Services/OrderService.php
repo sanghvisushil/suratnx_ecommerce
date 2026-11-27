@@ -63,6 +63,7 @@ class OrderService
                 $p = $locked[$i['product']->id];
                 $order->items()->create([
                     'product_id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'price' => $p->price,
+                    'cost_price' => $p->cost_price,
                     'qty' => $i['qty'], 'art' => $p->art, 'image' => optional($p->images()->first())->path,
                 ]);
                 $p->decrement('stock', $i['qty']);
@@ -146,7 +147,7 @@ class OrderService
                 }
 
                 foreach ($order->items()->with('product')->get() as $item) {
-                    $item->product?->increment('stock', $item->qty);
+                    $item->product?->increment('stock', (float) $item->qty);
                 }
 
                 $order->status = 'Cancelled';
@@ -176,7 +177,7 @@ class OrderService
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             if ($status === 'Cancelled' && $order->status !== 'Cancelled') {
                 foreach ($order->items as $i) {
-                    $i->product?->increment('stock', $i->qty); // restock
+                    $i->product?->increment('stock', (float) $i->qty);
                 }
             }
             if ($status === 'Delivered' && $order->payment_status === 'COD') {

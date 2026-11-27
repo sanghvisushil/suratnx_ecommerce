@@ -57,10 +57,74 @@
                     </nav>
                 </details>
 
+                <form class="shop-attribute-filter" method="get" action="{{ route('shop') }}">
+                    @foreach($shopFilters as $name => $value)
+                        @if(!in_array($name, ['fabric', 'colors', 'width'], true))
+                            @if(is_array($value))
+                                @foreach($value as $selectedValue)
+                                    <input type="hidden" name="{{ $name }}[]" value="{{ $selectedValue }}">
+                                @endforeach
+                            @else
+                                <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                            @endif
+                        @endif
+                    @endforeach
+                    @if($fabricOptions->isNotEmpty())
+                        <details class="shop-filter-group">
+                            <summary>Fabric composition</summary>
+                            <div class="shop-attribute-options">
+                                @foreach($fabricOptions as $fabricOption)
+                                    <label class="shop-stock-option">
+                                        <input type="checkbox" name="fabric[]" value="{{ $fabricOption }}" @checked(in_array($fabricOption, $shopFilters['fabric'] ?? [], true))>
+                                        <span>{{ $fabricOption }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </details>
+                    @endif
+                    @if($colorOptions->isNotEmpty())
+                        <details class="shop-filter-group">
+                            <summary>Colour</summary>
+                            <div class="shop-attribute-options">
+                                @foreach($colorOptions as $colorOption)
+                                    <label class="shop-stock-option">
+                                        <input type="checkbox" name="colors[]" value="{{ $colorOption }}" @checked(in_array($colorOption, $shopFilters['colors'] ?? [], true))>
+                                        <span>{{ $colorOption }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </details>
+                    @endif
+                    @if($widthOptions->isNotEmpty())
+                        <details class="shop-filter-group">
+                            <summary>Width</summary>
+                            <div class="shop-attribute-options">
+                                @foreach($widthOptions as $widthOption)
+                                    <label class="shop-stock-option">
+                                        <input type="checkbox" name="width[]" value="{{ $widthOption }}" @checked(in_array($widthOption, $shopFilters['width'] ?? [], true))>
+                                        <span>{{ $widthOption }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </details>
+                    @endif
+                    <button class="btn btn-line btn-sm btn-block" type="submit">Apply fabric filters</button>
+                </form>
+
                 <form class="shop-price-filter" method="get" action="{{ route('shop') }}">
                     @foreach($shopFilters as $name => $value)
                         @if(in_array($name, ['q', 'cat', 'tag', 'sort', 'stock'], true))
-                            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                            @if(is_array($value))
+                                @foreach($value as $selectedValue)
+                                    <input type="hidden" name="{{ $name }}[]" value="{{ $selectedValue }}">
+                                @endforeach
+                            @else
+                                <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                            @endif
+                        @elseif(in_array($name, ['fabric', 'colors', 'width'], true))
+                            @foreach($value as $selectedValue)
+                                <input type="hidden" name="{{ $name }}[]" value="{{ $selectedValue }}">
+                            @endforeach
                         @endif
                     @endforeach
                     <h3>Price per metre (₹)</h3>
@@ -75,7 +139,17 @@
                 <form class="shop-stock-filter" method="get" action="{{ route('shop') }}">
                     @foreach($shopFilters as $name => $value)
                         @if(in_array($name, ['q', 'cat', 'tag', 'sort', 'min', 'max'], true))
-                        <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                            @if(is_array($value))
+                                @foreach($value as $selectedValue)
+                                    <input type="hidden" name="{{ $name }}[]" value="{{ $selectedValue }}">
+                                @endforeach
+                            @else
+                                <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                            @endif
+                        @elseif(in_array($name, ['fabric', 'colors', 'width'], true))
+                            @foreach($value as $selectedValue)
+                                <input type="hidden" name="{{ $name }}[]" value="{{ $selectedValue }}">
+                            @endforeach
                         @endif
                     @endforeach
                     <h3>Availability</h3>
@@ -98,7 +172,13 @@
                         <form id="shop-sort-form" method="get" action="{{ route('shop') }}">
                             @foreach($shopFilters as $name => $value)
                                 @if($name !== 'sort')
-                                    <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                                    @if(is_array($value))
+                                        @foreach($value as $selectedValue)
+                                            <input type="hidden" name="{{ $name }}[]" value="{{ $selectedValue }}">
+                                        @endforeach
+                                    @else
+                                        <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                                    @endif
                                 @endif
                             @endforeach
                             <select id="shop-sort" name="sort" aria-label="Sort fabrics">

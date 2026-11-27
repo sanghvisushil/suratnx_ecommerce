@@ -76,7 +76,7 @@
             @endif
             <a class="hicon" href="{{ route('cart') }}" aria-label="Cart">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
-                @if($cartCount > 0)<span class="cnt">{{ $cartCount > 99 ? '99+' : $cartCount }}</span>@endif
+                @if($cartCount > 0)<span class="cnt">{{ $cartCount > 99 ? '99+' : rtrim(rtrim(number_format($cartCount, 2, '.', ''), '0'), '.') }}</span>@endif
             </a>
             @if($storeCustomer)
                 <a class="hicon" href="{{ route('account') }}" aria-label="My account">
