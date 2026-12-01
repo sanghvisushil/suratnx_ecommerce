@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/png" href="{{ asset('images/Surat_nx_logo_texts.png') }}">
+    <link rel="icon" href="{{ asset(\App\Models\Setting::get('site_favicon')) }}">
     <title>Admin Login – Surat NX</title>
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
@@ -14,8 +14,8 @@
     <main class="login-w">
         <section class="login-c">
             <a class="logo" href="{{ route('home') }}">
-                <span class="mono">SN</span>
-                <span class="logo-t"><b>SURAT NX</b><small>ADMIN PANEL</small></span>
+                <img class="site-brand-image site-brand-image-admin" src="{{ asset(\App\Models\Setting::get('site_logo')) }}" alt="{{ \App\Models\Setting::get('name') }}">
+                <span class="logo-t"><b>ADMIN PANEL</b></span>
             </a>
             <h1>Admin sign in</h1>
             <p>Manage fabrics, orders and customers.</p>

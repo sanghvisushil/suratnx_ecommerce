@@ -40,8 +40,7 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
         <a class="logo" href="{{ route('home') }}">
-            <span class="mono">SN</span>
-            <span class="logo-t"><b>{{ \App\Models\Setting::get('name') }}</b><small>{{ \App\Models\Setting::get('tagline') }}</small></span>
+            <img class="site-brand-image" src="{{ asset(\App\Models\Setting::get('site_logo')) }}" alt="{{ \App\Models\Setting::get('name') }}">
         </a>
         <nav class="nav">
             <a href="{{ route('home') }}">Home</a>
@@ -94,7 +93,7 @@
 <div class="scrim" data-drawer-close></div>
 <aside class="drawer">
     <div class="drawer-h">
-        <a class="logo" href="{{ route('home') }}"><span class="mono">SN</span><span class="logo-t"><b>{{ \App\Models\Setting::get('name') }}</b><small>{{ \App\Models\Setting::get('tagline') }}</small></span></a>
+        <a class="logo" href="{{ route('home') }}"><img class="site-brand-image" src="{{ asset(\App\Models\Setting::get('site_logo')) }}" alt="{{ \App\Models\Setting::get('name') }}"></a>
         <button class="hicon" data-drawer-close aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <nav>

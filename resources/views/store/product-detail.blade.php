@@ -264,6 +264,43 @@
     const modalImage = modal?.querySelector('[data-product-modal-image]');
     const zoomToggle = modal?.querySelector('[data-product-zoom-toggle]');
     const modalPanel = modal?.querySelector('.product-image-modal');
+    const fitModalToImage = () => {
+        if (!modal || !modalImage || !modalPanel || !modalImage.naturalWidth || !modalImage.naturalHeight) return;
+
+        const header = modal.querySelector('.product-image-modal-header');
+        const stage = modal.querySelector('.product-image-modal-stage');
+        if (!stage) return;
+
+        const mobile = window.innerWidth <= 600;
+        const modalStyle = getComputedStyle(modal);
+        const viewportWidth = document.documentElement.clientWidth;
+        const viewportHeight = document.documentElement.clientHeight;
+        const availableWidth = modal.clientWidth - parseFloat(modalStyle.paddingLeft) - parseFloat(modalStyle.paddingRight);
+        const availableHeight = modal.clientHeight - parseFloat(modalStyle.paddingTop) - parseFloat(modalStyle.paddingBottom);
+        const widthLimit = Math.min(760, availableWidth, viewportWidth * (mobile ? 0.96 : 0.94));
+        const heightLimit = Math.min(900, availableHeight, viewportHeight * (mobile ? 0.96 : 0.94));
+        const panelStyle = getComputedStyle(modalPanel);
+        const stageStyle = getComputedStyle(stage);
+        const borderWidth = parseFloat(panelStyle.borderLeftWidth) + parseFloat(panelStyle.borderRightWidth);
+        const borderHeight = parseFloat(panelStyle.borderTopWidth) + parseFloat(panelStyle.borderBottomWidth);
+        const stageWidthPadding = parseFloat(stageStyle.paddingLeft) + parseFloat(stageStyle.paddingRight);
+        const stageHeightPadding = parseFloat(stageStyle.paddingTop) + parseFloat(stageStyle.paddingBottom);
+        const headerHeight = header?.offsetHeight ?? 62;
+        const maxImageWidth = widthLimit - borderWidth - stageWidthPadding;
+        const maxImageHeight = heightLimit - borderHeight - stageHeightPadding - headerHeight;
+        const scale = Math.min(maxImageWidth / modalImage.naturalWidth, maxImageHeight / modalImage.naturalHeight);
+        const imageWidth = modalImage.naturalWidth * scale;
+        const imageHeight = modalImage.naturalHeight * scale;
+
+        modalImage.style.width = `${imageWidth}px`;
+        modalImage.style.height = `${imageHeight}px`;
+        modalPanel.style.width = `${imageWidth + borderWidth + stageWidthPadding}px`;
+        modalPanel.style.height = `${imageHeight + borderHeight + stageHeightPadding + headerHeight}px`;
+    };
+
+    modalImage?.addEventListener('load', fitModalToImage);
+    window.addEventListener('resize', fitModalToImage);
+
     const setImage = (source, alt) => {
         if (mainImage) {
             mainImage.src = source;
@@ -305,6 +342,7 @@
         setImage(mainImage.src, mainImage.alt);
         modal.hidden = false;
         document.body.style.overflow = 'hidden';
+        fitModalToImage();
         modal.querySelector('[data-product-modal-close]')?.focus();
     });
     modal?.querySelector('[data-product-modal-close]')?.addEventListener('click', closeModal);

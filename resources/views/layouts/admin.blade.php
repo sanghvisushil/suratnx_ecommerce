@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/png" href="{{ asset('images/Surat_nx_logo_texts.png') }}">
+    <link rel="icon" href="{{ asset(\App\Models\Setting::get('site_favicon')) }}">
     <title>@yield('title', 'Surat NX Admin')</title>
     <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ filemtime(public_path('css/style.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}">
@@ -14,8 +14,8 @@
     <div class="adm" id="adminShell">
         <aside class="side" aria-label="Admin menu">
             <div class="brand">
-                <span class="mono">SN</span>
-                <div><b>SURAT NX</b><small>ADMIN PANEL</small></div>
+                <img class="admin-brand-image" src="{{ asset(\App\Models\Setting::get('site_logo')) }}" alt="{{ \App\Models\Setting::get('name') }}">
+                <div><b>ADMIN</b><small>PANEL</small></div>
             </div>
             <nav>
                 <a class="{{ request()->routeIs('admin.dashboard') ? 'on' : '' }}" href="{{ route('admin.dashboard') }}">▦ Dashboard</a>

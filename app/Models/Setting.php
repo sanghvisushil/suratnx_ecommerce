@@ -16,6 +16,7 @@ class Setting extends Model
 
     public const DEFAULTS = [
         'name' => 'Surat NX', 'tagline' => 'The Textile House', 'email' => 'suratnxllp@gmail.com',
+        'site_logo' => 'images/surat-nx-logo.png', 'site_favicon' => 'images/surat-nx-logo.png',
         'phone' => '+91 70412 62555', 'address' => '106 AIIJEE Empire, next to Bharat Cancer Hospital, Saroli, Surat, Gujarat 395010',
         'whatsapp' => '+917041262555',
         'map_url' => 'https://www.google.com/maps/search/?api=1&query=106+AIIJEE+Empire%2C+Saroli%2C+Surat%2C+Gujarat+395010',

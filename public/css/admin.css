@@ -211,6 +211,49 @@ body.adm-body {
   border-bottom: 1px solid #2a241b
 }
 
+.side .brand .admin-brand-image {
+  display: block;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  object-fit: contain
+}
+
+.branding-preview {
+  display: block;
+  width: 120px;
+  height: 120px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  object-fit: contain
+}
+
+.branding-preview-icon {
+  width: 64px;
+  height: 64px
+}
+
+.branding-actions {
+  margin-bottom: 12px
+}
+
+.branding-actions .btn {
+  min-height: 44px
+}
+
+.branding-error {
+  color: #a32222;
+  font-size: 13px
+}
+
+@media (max-width: 600px) {
+  .branding-actions .btn {
+    width: 100%
+  }
+}
+
 .side .brand .mono {
   background: transparent;
   color: #fff;

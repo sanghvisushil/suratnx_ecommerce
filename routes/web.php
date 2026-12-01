@@ -141,6 +141,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::patch('/enquiries/{enquiry}', [AdminController::class, 'enquiryUpdate'])->name('enquiries.update');
         Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
         Route::put('/settings', [AdminController::class, 'settingsSave'])->name('settings.update');
+        Route::patch('/settings/branding', [AdminController::class, 'brandingSettingsSave'])->name('settings.branding');
         Route::patch('/settings/contact', [AdminController::class, 'contactSettingsSave'])->name('settings.contact');
         Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
         Route::get('/reviews', [AdminController::class, 'reviews'])->name('reviews');

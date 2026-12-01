@@ -1,5 +1,9 @@
 <article class="pcard" data-category="{{ $p->category->slug ?? '' }}">
-    <a class="pimg" href="{{ route('product', $p) }}" aria-label="{{ $p->name }}">
+    <a
+        class="pimg {{ $p->images->isNotEmpty() ? 'has-product-image' : '' }}"
+        href="{{ route('product', $p) }}"
+        aria-label="{{ $p->name }}"
+    >
         @if($p->images->first())
             <img loading="lazy" src="{{ asset('storage/' . $p->images->first()->path) }}" alt="{{ $p->name }}">
         @else

@@ -2,8 +2,7 @@
     <div class="wrap ftr-grid">
         <div class="ftr-brand">
             <a class="logo light" href="{{ route('home') }}">
-                <span class="mono">SN</span>
-                <span class="logo-t"><b>{{ \App\Models\Setting::get('name') }}</b><small>{{ \App\Models\Setting::get('tagline') }}</small></span>
+                <img class="site-brand-image site-brand-image-footer" src="{{ asset(\App\Models\Setting::get('site_logo')) }}" alt="{{ \App\Models\Setting::get('name') }}">
             </a>
             <p>{{ \App\Models\Setting::get('footer_description') }}</p>
             <div class="social social-links social-links--footer" aria-label="Social media">

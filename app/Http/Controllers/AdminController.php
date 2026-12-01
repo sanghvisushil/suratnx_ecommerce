@@ -247,6 +247,53 @@ class AdminController extends Controller {
  public function coupons(){return view('admin.coupons',['coupons'=>Coupon::latest()->get()]);} public function couponSave(Request $r){$d=$r->validate(['code'=>'required|string|max:50|unique:coupons,code','type'=>'required|in:percent,flat','value'=>'required|numeric|min:0','min_order'=>'nullable|numeric|min:0','max_discount'=>'nullable|numeric|min:0','description'=>'nullable|string|max:190']);$d['code']=strtoupper($d['code']);Coupon::create($d);return back()->with('success','Coupon created.');} public function couponDelete(Coupon $coupon){$coupon->delete();return back()->with('success','Coupon deleted.');}
  public function enquiries(){return view('admin.enquiries',['enquiries'=>Enquiry::latest()->paginate(20)]);} public function enquiryUpdate(Enquiry $enquiry){$enquiry->update(['status'=>$enquiry->status==='New'?'Replied':'New']);return back()->with('success','Enquiry status updated.');}
  public function settings(){return view('admin.settings',['settings'=>Setting::all_()]);} public function settingsSave(Request $r){$d=$r->validate(['name'=>'required|string|max:120','tagline'=>'nullable|string|max:190','email'=>'required|email','phone'=>'required|string|max:30','address'=>'required|string|max:500','location'=>'required|string|max:120','free_ship'=>'required|numeric|min:0','ship_fee'=>'required|numeric|min:0','express_fee'=>'required|numeric|min:0','gst'=>'required|numeric|min:0|max:100','hero_kicker'=>'required|string|max:190','hero_title'=>'required|string|max:190','hero_subtitle'=>'required|string|max:500','feature_quality_title'=>'required|string|max:120','feature_quality_copy'=>'required|string|max:190','feature_custom_title'=>'required|string|max:120','feature_custom_copy'=>'required|string|max:190','feature_shipping_title'=>'required|string|max:120','feature_shipping_copy'=>'required|string|max:190','home_categories_title'=>'required|string|max:120','home_categories_link'=>'required|string|max:120','home_featured_title'=>'required|string|max:120','home_featured_copy'=>'required|string|max:500','home_custom_title'=>'required|string|max:190','home_custom_copy'=>'required|string|max:1000','home_custom_button'=>'required|string|max:120','home_why_title'=>'required|string|max:190','home_why_copy'=>'required|string|max:500','why_source_title'=>'required|string|max:120','why_source_copy'=>'required|string|max:500','why_quality_title'=>'required|string|max:120','why_quality_copy'=>'required|string|max:500','why_shipping_title'=>'required|string|max:120','why_shipping_copy'=>'required|string|max:500','why_payment_title'=>'required|string|max:120','why_payment_copy'=>'required|string|max:500','home_bulk_title'=>'required|string|max:190','home_bulk_copy'=>'required|string|max:500','home_bulk_button'=>'required|string|max:120','about_title'=>'required|string|max:190','about_intro'=>'required|string|max:2000','about_quality_title'=>'required|string|max:120','about_quality_copy'=>'required|string|max:500','about_collection_title'=>'required|string|max:120','about_collection_copy'=>'required|string|max:500','about_service_title'=>'required|string|max:120','about_service_copy'=>'required|string|max:500','about_cta_title'=>'required|string|max:190','about_cta_copy'=>'required|string|max:500','policy_shipping'=>'required|string|max:3000','policy_returns'=>'required|string|max:3000','policy_privacy'=>'required|string|max:3000','policy_terms'=>'required|string|max:3000','footer_description'=>'required|string|max:1000','social_facebook'=>'nullable|url|max:255','social_instagram'=>'nullable|url|max:255','social_youtube'=>'nullable|url|max:255']);Setting::put($d);return back()->with('success','Settings saved.');}
+ public function brandingSettingsSave(Request $request)
+ {
+  $request->validate([
+   'site_logo'=>'nullable|bail|file|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048',
+   'site_favicon'=>'nullable|bail|file|mimes:jpg,jpeg,png,webp,ico|extensions:jpg,jpeg,png,webp,ico|max:1024',
+  ]);
+  $uploads=[];
+  foreach(['site_logo','site_favicon'] as $key){
+   $file=$request->file($key);
+   if(!$file) continue;
+   if(!$file->isValid()){
+    Storage::disk('public')->delete($uploads);
+    return back()->withErrors([$key=>'The selected image could not be uploaded. Please try again.']);
+   }
+   $path=$file->store('branding','public');
+   if(!$path){
+    Storage::disk('public')->delete($uploads);
+    return back()->withErrors([$key=>'The selected image could not be saved. Please try again.']);
+   }
+   $uploads[$key]=$path;
+  }
+  if(!$uploads){
+   return back()->withErrors(['site_logo'=>'Choose a logo or favicon to upload.']);
+  }
+
+  $values=[];
+  $oldPaths=[];
+  foreach($uploads as $key=>$path){
+   $values[$key]='storage/'.$path;
+   $oldValue=(string)Setting::get($key,'');
+   if(str_starts_with($oldValue,'storage/')){
+    $oldPaths[]=substr($oldValue,strlen('storage/'));
+   }
+  }
+  try{
+   Setting::put($values);
+  }catch(\Throwable $exception){
+   Storage::disk('public')->delete(array_values($uploads));
+   throw $exception;
+  }
+  foreach($oldPaths as $path){
+   if(!Storage::disk('public')->delete($path)){
+    report(new \RuntimeException('A replaced branding image could not be deleted from storage.'));
+   }
+  }
+  return back()->with('success','Logo and favicon settings saved.');
+ }
  public function deliverySettingsSave(Request $request)
  {
   $data = $request->validate([

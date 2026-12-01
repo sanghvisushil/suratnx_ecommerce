@@ -50,7 +50,10 @@
             <div class="rail" data-category-rail>
                 @foreach ($categories as $category)
                     @php($categoryColors = $category->art['c'] ?? ['#2e211d', '#947557', '#d4b58a'])
-                    <a class="catc" href="{{ route('shop', ['cat' => $category->slug]) }}" style="--fabric-one:{{ $categoryColors[0] ?? '#2e211d' }};--fabric-two:{{ $categoryColors[1] ?? '#947557' }};--fabric-three:{{ $categoryColors[2] ?? '#d4b58a' }};@if($category->image)background-image:url('{{ asset('storage/' . $category->image) }}');background-size:cover;background-position:center @endif">
+                    <a class="catc {{ $category->image ? 'has-category-image' : '' }}" href="{{ route('shop', ['cat' => $category->slug]) }}" style="--fabric-one:{{ $categoryColors[0] ?? '#2e211d' }};--fabric-two:{{ $categoryColors[1] ?? '#947557' }};--fabric-three:{{ $categoryColors[2] ?? '#d4b58a' }}">
+                        @if($category->image)
+                            <img src="{{ asset('storage/' . $category->image) }}" alt="">
+                        @endif
                         <div><h3>{{ $category->name }}</h3><span>{{ $category->products_count }} fabrics</span></div>
                     </a>
                 @endforeach

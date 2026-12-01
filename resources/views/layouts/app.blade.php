@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="icon" type="image/png" href="{{ asset('images/Surat_nx_logo_texts.png') }}">
+    <link rel="icon" href="{{ asset(\App\Models\Setting::get('site_favicon')) }}">
     <title>@yield('title', 'Surat NX – The Textile House')</title>
     <meta name="description" content="Premium fabrics from Surat. Shop designer fabrics by the metre.">
     
@@ -264,14 +264,16 @@
                 box-sizing: border-box;
             }
 
-            /* MAIN IMAGE — Fixed size, left column empty rahegi agar thumbnails nahi hain */
+            /* MAIN IMAGE — Fixed responsive frame; fill it without cropping */
             .product-gallery.gal > .mainimg {
                 grid-column: 2;
                 grid-row: 1;
                 position: relative;
-                width: 100%;
-                height: calc(4 * var(--thumb-size) + 3 * var(--gallery-gap));
+                width: clamp(320px, 32vw, 420px);
+                max-width: 100%;
+                height: clamp(420px, 42vw, 540px);
                 min-width: 0;
+                justify-self: start;
                 margin: 0;
                 padding: 0;
                 overflow: hidden;
@@ -281,7 +283,7 @@
                 display: block;
                 width: 100%;
                 height: 100%;
-                object-fit: cover;
+                object-fit: fill;
                 object-position: center;
             }
 
@@ -395,6 +397,10 @@
                     --gallery-gap: 8px;
                 }
 
+                .product-gallery.gal > .mainimg {
+                    height: clamp(400px, 50vw, 500px);
+                }
+
                 .product-gallery.gal > .thumbs-bottom {
                     grid-template-columns: repeat(4, var(--thumb-size));
                 }
@@ -405,6 +411,11 @@
                 .product-gallery.gal {
                     --thumb-size: 52px;
                     --gallery-gap: 5px;
+                }
+
+                .product-gallery.gal > .mainimg {
+                    height: min(380px, calc(100vh - 220px));
+                    min-height: 280px;
                 }
 
                 .product-gallery.gal.single-image-layout {

@@ -2,6 +2,30 @@
 @section('title', 'Settings - Admin')
 @section('content')
 <div class="ph-row"><h1>Store Settings</h1></div>
+<div class="panel panel-b" style="margin-bottom:18px">
+	<h2>Logo and favicon</h2>
+	<form class="branding-form" method="post" action="{{ route('admin.settings.branding') }}" enctype="multipart/form-data">
+		@csrf
+		@method('PATCH')
+		<div class="branding-actions">
+			<button class="btn btn-dark" type="submit">Save logo and favicon</button>
+		</div>
+		<div class="grid2">
+			<div class="field">
+				<label for="site-logo">Website and admin logo (PNG, JPG, WebP; max 2 MB)</label>
+				<input id="site-logo" type="file" name="site_logo" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+				<img class="branding-preview" src="{{ asset($settings['site_logo']) }}" alt="Current store logo">
+				@error('site_logo')<p class="branding-error" role="alert">{{ $message }}</p>@enderror
+			</div>
+			<div class="field">
+				<label for="site-favicon">Favicon (PNG, JPG, WebP, ICO; max 1 MB)</label>
+				<input id="site-favicon" type="file" name="site_favicon" accept=".png,.jpg,.jpeg,.webp,.ico,image/png,image/jpeg,image/webp,image/x-icon">
+				<img class="branding-preview branding-preview-icon" src="{{ asset($settings['site_favicon']) }}" alt="Current favicon">
+				@error('site_favicon')<p class="branding-error" role="alert">{{ $message }}</p>@enderror
+			</div>
+		</div>
+	</form>
+</div>
 <div class="panel panel-b">
 	<form method="post" action="{{ route('admin.settings.update') }}">
 		@csrf
