@@ -583,6 +583,14 @@ body.adm-body {
   box-shadow: var(--shadow)
 }
 
+@media (max-width: 640px) {
+  .admin-notification-dropdown {
+    position: fixed;
+    top: 88px;
+    right: 16px
+  }
+}
+
 .admin-notification-heading {
   display: block;
   padding: 9px 10px;
@@ -1526,6 +1534,19 @@ table.tbl {
   margin-bottom: 24px
 }
 
+.login-c .pw input {
+  padding-right: 48px
+}
+
+.login-c .pw button {
+  cursor: pointer;
+  transition: color .2s
+}
+
+.login-c .pw button:hover {
+  color: var(--ink)
+}
+
 .login-c h1 {
   font-size: 28px;
   margin-bottom: 6px
@@ -1534,6 +1555,15 @@ table.tbl {
 .login-c>p {
   color: var(--muted);
   margin-bottom: 20px
+}
+
+.login-c > .login-back-link {
+  margin: 20px 0 0
+}
+
+.login-c > .login-back-link .link:hover {
+  color: var(--ink);
+  text-decoration: underline
 }
 
 .kv {
