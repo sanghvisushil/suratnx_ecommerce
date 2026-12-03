@@ -12,6 +12,10 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use App\Services\CartService;
 use App\Services\OrderService;
+use App\Services\PayUService;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 class AccountController extends Controller
 {
@@ -163,14 +167,23 @@ class AccountController extends Controller
         return redirect()->route('cart')->with('success', "Items from order {$order->order_no} added to cart.");
     }
 
-    public function cancelOrder(Request $request, Order $order, OrderService $orders)
+    public function cancelOrder(Request $request, Order $order, OrderService $orders, PayUService $payu)
     {
         $order = $request->user()->orders()->whereKey($order->id)->firstOrFail();
-        if (!in_array($order->status, ['Pending', 'Confirmed', 'Processing'], true) || $order->payment_status === 'Paid') {
-            return back()->withErrors(['order' => 'This order can no longer be cancelled online. Please contact us for help.']);
+        try {
+            $cancelled = $orders->cancelByCustomer($order, $payu);
+        } catch (ConnectionException|RuntimeException $exception) {
+            Log::error('PayU refund request could not be confirmed.', [
+                'order' => $order->order_no,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return back()->withErrors(['order' => 'PayU could not confirm the refund request. Do not retry; please contact us so we can check its status.']);
         }
 
-        $orders->setStatus($order, 'Cancelled');
+        if ($cancelled->payment_method === 'PayU' && in_array($cancelled->refund_status, ['Pending', 'Refunded'], true)) {
+            return back()->with('success', "Order {$order->order_no} cancelled. Your refund request is with PayU; bank processing can take 5-7 business days.");
+        }
 
         return back()->with('success', "Order {$order->order_no} cancelled.");
     }

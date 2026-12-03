@@ -42,7 +42,19 @@
                         </div>
                     </div>
                     @if($isCancelled)
-                        <div class="cancel-note"><b>This order was cancelled.</b> Contact our team if you need help with a refund or replacement.</div>
+                        <div class="cancel-note"><b>This order was cancelled.</b>
+                            @if($order->refund_status === 'Pending')
+                                Your PayU refund request is being processed. Bank processing can take 5-7 business days.
+                            @elseif($order->refund_status === 'Processing')
+                                PayU is processing the refund request. Please contact us if this status does not update.
+                            @elseif($order->refund_status === 'Refunded')
+                                PayU has processed the refund to your original payment method.
+                            @elseif($order->refund_status === 'Failed')
+                                PayU could not complete the refund. Please contact our team for help.
+                            @else
+                                Contact our team if you need help with a refund or replacement.
+                            @endif
+                        </div>
                     @else
                         <div class="tl track-timeline">
                             @foreach($steps as $index => $step)

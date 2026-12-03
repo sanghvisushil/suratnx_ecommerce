@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Services\OrderService;
 use App\Services\PayUService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -26,6 +27,29 @@ class PayUController extends Controller
     public function webhook(Request $request, PayUService $payu, OrderService $orders)
     {
         $this->process($request, $payu, $orders);
+
+        return response()->noContent();
+    }
+
+    public function refundWebhook(Request $request, PayUService $payu, OrderService $orders)
+    {
+        $requestId = (string) $request->input('request_id', '');
+        abort_if($requestId === '', 422, 'Missing PayU refund request ID.');
+
+        $order = Order::where('payment_method', 'PayU')
+            ->where('refund_request_id', $requestId)
+            ->firstOrFail();
+
+        try {
+            $orders->syncPayURefund($order, $payu);
+        } catch (ConnectionException|\RuntimeException $exception) {
+            Log::error('PayU refund callback could not be verified.', [
+                'order' => $order->order_no,
+                'request_id' => $requestId,
+                'error' => $exception->getMessage(),
+            ]);
+            abort(503, 'PayU refund status could not be verified.');
+        }
 
         return response()->noContent();
     }
@@ -77,6 +101,27 @@ class PayUController extends Controller
         $status = strtolower((string) ($transaction['status'] ?? ''));
         if ($status === 'success' && filled($transaction['mihpayid'] ?? null)) {
             $orders->markPaid($order, (string) $transaction['mihpayid']);
+            $order = $order->fresh();
+            if ($order->status === 'Cancelled') {
+                try {
+                    if (!$orders->refundCancelledPayUOrder($order, $payu)) {
+                        if (!in_array($order->refund_status, ['Processing', 'Pending', 'Refunded'], true)) {
+                            Log::critical('PayU payment arrived after cancellation, but its refund was not accepted.', [
+                                'order' => $order->order_no,
+                                'transaction' => $order->txn_id,
+                            ]);
+                        }
+                    }
+                } catch (ConnectionException|\RuntimeException $exception) {
+                    Log::critical('PayU payment arrived after cancellation and the refund status is unknown.', [
+                        'order' => $order->order_no,
+                        'transaction' => $order->txn_id,
+                        'error' => $exception->getMessage(),
+                    ]);
+                }
+                $order = $order->fresh();
+            }
+
             return ['order' => $order];
         }
 

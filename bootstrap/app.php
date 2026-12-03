@@ -9,7 +9,7 @@ return Application::configure(basePath: dirname(__DIR__))
     $middleware->alias(['admin' => App\Http\Middleware\EnsureAdmin::class, 
     'customer' => App\Http\Middleware\EnsureCustomer::class]); 
     $middleware->appendToGroup('web', EnsureStorefrontAccess::class); 
-    $middleware->validateCsrfTokens(except: ['payments/payu/return', 'webhooks/payu']); 
+    $middleware->validateCsrfTokens(except: ['payments/payu/return', 'webhooks/payu', 'webhooks/payu/refunds']);
     $middleware->trustProxies(at: '*');
   })
  ->withExceptions(function (Exceptions $exceptions) {}) ->create();

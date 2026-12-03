@@ -67,8 +67,8 @@
                                 <button class="btn btn-dark btn-sm" type="button" data-order-details="{{ $order->order_no }}">View details</button>
                                 <a class="btn btn-line btn-sm" href="{{ route('track', ['order_no' => $order->order_no, 'email' => $order->email]) }}">Track order</a>
                                 <form method="post" action="{{ route('account.orders.reorder', $order) }}">@csrf<button class="btn btn-light btn-sm" type="submit">↶ Reorder</button></form>
-                                @if(in_array($order->status, ['Pending', 'Confirmed', 'Processing'], true) && $order->payment_status !== 'Paid')
-                                    <form method="post" action="{{ route('account.orders.cancel', $order) }}" data-confirm="Cancel order {{ $order->order_no }}?">@csrf<button class="btn btn-light btn-sm account-cancel-button" type="submit">Cancel order</button></form>
+                                @if(in_array($order->status, ['Pending', 'Confirmed', 'Processing'], true) && ($order->payment_status !== 'Paid' || ($order->payment_method === 'PayU' && !in_array($order->refund_status, ['Processing', 'Pending', 'Refunded'], true))))
+                                    <form method="post" action="{{ route('account.orders.cancel', $order) }}" data-confirm="Cancel order {{ $order->order_no }}? Any PayU refund will be sent to your original payment method.">@csrf<button class="btn btn-light btn-sm account-cancel-button" type="submit">Cancel order</button></form>
                                 @endif
                             </div>
                         </article>
@@ -109,8 +109,8 @@
                                 <button class="btn btn-dark btn-sm" type="button" data-order-details="{{ $order->order_no }}">View details</button>
                                 <a class="btn btn-line btn-sm" href="{{ route('track', ['order_no' => $order->order_no, 'email' => $order->email]) }}">Track order</a>
                                 <form method="post" action="{{ route('account.orders.reorder', $order) }}">@csrf<button class="btn btn-light btn-sm" type="submit">↶ Reorder</button></form>
-                                @if(in_array($order->status, ['Pending', 'Confirmed', 'Processing'], true) && $order->payment_status !== 'Paid')
-                                    <form method="post" action="{{ route('account.orders.cancel', $order) }}" data-confirm="Cancel order {{ $order->order_no }}?">@csrf<button class="btn btn-light btn-sm account-cancel-button" type="submit">Cancel order</button></form>
+                                @if(in_array($order->status, ['Pending', 'Confirmed', 'Processing'], true) && ($order->payment_status !== 'Paid' || ($order->payment_method === 'PayU' && !in_array($order->refund_status, ['Processing', 'Pending', 'Refunded'], true))))
+                                    <form method="post" action="{{ route('account.orders.cancel', $order) }}" data-confirm="Cancel order {{ $order->order_no }}? Any PayU refund will be sent to your original payment method.">@csrf<button class="btn btn-light btn-sm account-cancel-button" type="submit">Cancel order</button></form>
                                 @endif
                             </div>
                         </article>
@@ -418,6 +418,15 @@
                         </div>
                         <div><h4>Payment</h4><p>{{ $order->payment_method }} <span class="pill">{{ $order->payment_status }}</span></p>
                             @if($order->txn_id)<p>Txn: {{ $order->txn_id }}</p>@endif
+                            @if($order->refund_status === 'Pending')
+                                <p>Your refund request is with PayU. Bank processing can take 5-7 business days.</p>
+                            @elseif($order->refund_status === 'Processing')
+                                <p>PayU is processing the refund request. Please contact us if this status does not update.</p>
+                            @elseif($order->refund_status === 'Failed')
+                                <p>PayU could not complete the refund. Please contact us for help.</p>
+                            @elseif($order->refund_status === 'Refunded')
+                                <p>The refund was processed by PayU to your original payment method.</p>
+                            @endif
                             @if($order->notes)<p>Note: {{ $order->notes }}</p>@endif
                         </div>
                     </div>

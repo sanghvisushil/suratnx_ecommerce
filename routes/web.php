@@ -35,6 +35,9 @@ Route::post('/payments/payu/return', [\App\Http\Controllers\PayUController::clas
     ->name('payments.payu.callback');
 Route::post('/webhooks/payu', [\App\Http\Controllers\PayUController::class, 'webhook'])
     ->name('webhooks.payu');
+Route::post('/webhooks/payu/refunds', [\App\Http\Controllers\PayUController::class, 'refundWebhook'])
+    ->middleware('throttle:30,1')
+    ->name('webhooks.payu.refunds');
 Route::get('/payments/result/{order:order_no}', [\App\Http\Controllers\PayUController::class, 'result'])
     ->middleware('signed')
     ->name('payments.result');

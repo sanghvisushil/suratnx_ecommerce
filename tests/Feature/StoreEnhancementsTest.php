@@ -10,6 +10,8 @@ use App\Models\ProductReview;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Str;
 use App\Services\CartService;
 use App\Services\OrderService;
@@ -143,6 +145,135 @@ class StoreEnhancementsTest extends TestCase
             ->assertSee('₹320.00');
     }
 
+    public function test_customer_cancellation_queues_a_full_payu_refund_and_releases_stock(): void
+    {
+        $category = $this->createCategory();
+        $product = $this->createProduct($category, ['stock' => 9]);
+        $customer = $this->createUser();
+        $order = $this->createPayUOrder($customer);
+        $this->createOrderItem($order, $product, 1, 40);
+        $this->configurePayU();
+        Http::fake(['*' => Http::response(['status' => 1, 'request_id' => 'refund-req-1'], 200)]);
+
+        $this->actingAs($customer)
+            ->post(route('account.orders.cancel', $order))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status' => 'Cancelled',
+            'payment_status' => 'Paid',
+            'refund_status' => 'Pending',
+            'refund_request_id' => 'refund-req-1',
+        ]);
+        $this->assertEquals(10, $product->fresh()->stock);
+        Http::assertSent(function (HttpRequest $request) use ($order) {
+            return $request['command'] === 'cancel_refund_transaction'
+                && $request['var1'] === $order->txn_id
+                && $request['var3'] === '200.00'
+                && $request['hash'] === hash('sha512', 'test-key|cancel_refund_transaction|' . $order->txn_id . '|test-salt')
+                && strlen($request['var2']) <= 23
+                && $request['var5'] === route('webhooks.payu.refunds');
+        });
+    }
+
+    public function test_rejected_payu_refund_does_not_cancel_or_restock_the_order(): void
+    {
+        $category = $this->createCategory();
+        $product = $this->createProduct($category, ['stock' => 9]);
+        $customer = $this->createUser();
+        $order = $this->createPayUOrder($customer);
+        $this->createOrderItem($order, $product, 1, 40);
+        $this->configurePayU();
+        Http::fake(['*' => Http::response(['status' => 0, 'msg' => 'Refund request failed'], 200)]);
+
+        $this->actingAs($customer)
+            ->post(route('account.orders.cancel', $order))
+            ->assertSessionHasErrors('order');
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status' => 'Processing',
+            'payment_status' => 'Paid',
+            'refund_status' => 'Failed',
+        ]);
+        $this->assertEquals(9, $product->fresh()->stock);
+    }
+
+    public function test_payu_refund_callback_verifies_and_records_a_completed_refund(): void
+    {
+        $customer = $this->createUser();
+        $order = $this->createPayUOrder($customer, [
+            'status' => 'Cancelled',
+            'refund_status' => 'Pending',
+            'refund_token' => 'SNXREFUNDTOKEN123',
+            'refund_request_id' => 'refund-req-2',
+        ]);
+        $this->configurePayU();
+        Http::fake(['*' => Http::response([
+            'status' => 1,
+            'transaction_details' => [
+                'refund-req-2' => [
+                    'refund-req-2' => [
+                        'request_id' => 'refund-req-2',
+                        'action' => 'refund',
+                        'mihpayid' => $order->txn_id,
+                        'token' => $order->refund_token,
+                        'amt' => '200.00',
+                        'status' => 'success',
+                    ],
+                ],
+            ],
+        ], 200)]);
+
+        $this->post(route('webhooks.payu.refunds'), ['request_id' => 'refund-req-2'])
+            ->assertNoContent();
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'payment_status' => 'Refunded',
+            'refund_status' => 'Refunded',
+        ]);
+    }
+
+    public function test_late_payu_payment_for_cancelled_order_automatically_starts_its_refund(): void
+    {
+        $customer = $this->createUser();
+        $order = $this->createPayUOrder($customer, [
+            'status' => 'Cancelled',
+            'payment_status' => 'Paid',
+        ]);
+        $this->configurePayU();
+        Http::fake(['*' => Http::response(['status' => 1, 'request_id' => 'refund-req-late'], 200)]);
+
+        $this->assertTrue(app(OrderService::class)->refundCancelledPayUOrder($order, app(\App\Services\PayUService::class)));
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status' => 'Cancelled',
+            'refund_status' => 'Pending',
+            'refund_request_id' => 'refund-req-late',
+        ]);
+    }
+
+    public function test_duplicate_payu_payment_notification_does_not_downgrade_a_refunded_order(): void
+    {
+        $customer = $this->createUser();
+        $order = $this->createPayUOrder($customer, [
+            'status' => 'Cancelled',
+            'payment_status' => 'Refunded',
+            'refund_status' => 'Refunded',
+        ]);
+
+        app(OrderService::class)->markPaid($order, $order->txn_id);
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'payment_status' => 'Refunded',
+            'refund_status' => 'Refunded',
+        ]);
+    }
+
     private function createCategory(): Category
     {
         return Category::create([
@@ -201,6 +332,39 @@ class StoreEnhancementsTest extends TestCase
             'tax' => 0,
             'total' => 200,
             'status' => 'Delivered',
+        ]);
+    }
+
+    private function createPayUOrder(User $customer, array $attributes = []): Order
+    {
+        return Order::create(array_merge([
+            'order_no' => 'SNX-' . Str::upper(Str::random(10)),
+            'user_id' => $customer->id,
+            'name' => $customer->name,
+            'email' => $customer->email,
+            'phone' => '9876543210',
+            'address' => ['line1' => '1 Test Street'],
+            'payment_method' => 'PayU',
+            'payment_status' => 'Paid',
+            'txn_id' => 'payu-transaction-' . Str::lower(Str::random(8)),
+            'gateway_order_id' => 'gateway-' . Str::lower(Str::random(8)),
+            'subtotal' => 200,
+            'discount' => 0,
+            'shipping' => 0,
+            'tax' => 0,
+            'total' => 200,
+            'status' => 'Processing',
+        ], $attributes));
+    }
+
+    private function configurePayU(): void
+    {
+        config([
+            'services.payu.key' => 'test-key',
+            'services.payu.salt' => 'test-salt',
+            'services.payu.mode' => 'test',
+            'services.payu.payment_url' => 'https://test.payu.in/_payment',
+            'services.payu.verify_url' => 'https://test.payu.in/merchant/postservice.php?form=2',
         ]);
     }
 

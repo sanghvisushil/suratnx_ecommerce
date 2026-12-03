@@ -51,7 +51,7 @@ Laravel 11/12 + MySQL storefront and admin panel for a fabric e-commerce store.
 
 	Open `http://127.0.0.1:8000`. Sign in to the admin panel at `/admin/login` with `admin@suratnx.com` and the `ADMIN_PASSWORD` value in `.env`. The seeded development customer is `demo@suratnx.com` / `demo123`; remove or change it before production.
 
-6. In a second terminal, run the scheduler while developing so expired unpaid payment orders release reserved stock:
+6. In a second terminal, run the scheduler while developing so expired unpaid payment orders release reserved stock and PayU refund statuses are reconciled:
 
 	```powershell
 	php artisan schedule:work
@@ -64,7 +64,7 @@ Laravel 11/12 + MySQL storefront and admin panel for a fabric e-commerce store.
 - Storefront and admin forms use Laravel validation feedback. Administrators sign in separately at `/admin/login`; storefront customer account pages are not available to admin sessions.
 - Password recovery emails a six-digit OTP. Codes expire after 10 minutes and allow up to five verification attempts.
 - Checkout uses Cash on Delivery until `PAYU_KEY` and `PAYU_SALT` are configured. Start with `PAYU_MODE=test`, then configure the PayU test merchant's webhook URL as `https://your-domain/webhooks/payu` for transaction success and failure notifications. PayU return hashes and the server-side transaction status/amount are verified before an order is marked paid. Switch to `PAYU_MODE=live` only after end-to-end test payments; keep the salt private.
-- PayU orders and stock reservations are created in a database transaction before the customer is redirected. A signed callback and webhook can safely process duplicate notifications; unpaid/failed reservations are released after 30 minutes by the Laravel scheduler. Gateway refunds are not automated.
+- PayU orders and stock reservations are created in a database transaction before the customer is redirected. A signed callback and webhook can safely process duplicate notifications; unpaid/failed reservations are released after 30 minutes by the Laravel scheduler. Customers can cancel before packing; captured PayU payments trigger a full refund to the original payment method. Refunds remain pending until PayU confirms the outcome, and are reconciled by the scheduler. Keep the Laravel scheduler running in production.
 - PayPal values in `.env.example` are placeholders; PayPal is not integrated.
 
 ## Common Setup Errors

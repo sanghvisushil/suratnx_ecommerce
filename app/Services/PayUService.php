@@ -127,6 +127,75 @@ class PayUService
         return $transaction;
     }
 
+    public function initiateRefund(Order $order, string $token): array
+    {
+        $this->ensureConfigured();
+
+        $command = 'cancel_refund_transaction';
+        $payuId = (string) $order->txn_id;
+        $hash = hash('sha512', (string) config('services.payu.key').'|'.$command.'|'.$payuId.'|'.(string) config('services.payu.salt'));
+        $response = Http::asForm()
+            ->acceptJson()
+            ->timeout(15)
+            ->post((string) config('services.payu.verify_url'), [
+                'key' => config('services.payu.key'),
+                'command' => $command,
+                'var1' => $payuId,
+                'var2' => $token,
+                'var3' => number_format((float) $order->total, 2, '.', ''),
+                'var5' => route('webhooks.payu.refunds'),
+                'hash' => $hash,
+            ]);
+
+        $result = $response->json();
+        if (!$response->successful() || !is_array($result)) {
+            throw new RuntimeException('PayU could not confirm the refund request.');
+        }
+
+        $accepted = (int) ($result['status'] ?? 0) === 1 || (string) ($result['error_code'] ?? '') === '102';
+        if (!$accepted) {
+            return ['accepted' => false];
+        }
+
+        $requestId = (string) ($result['request_id'] ?? $result['txn_update_id'] ?? '');
+        if ($requestId === '') {
+            throw new RuntimeException('PayU accepted the refund but returned no request ID.');
+        }
+
+        return ['accepted' => true, 'request_id' => $requestId];
+    }
+
+    public function refundStatus(string $requestId): array
+    {
+        $this->ensureConfigured();
+
+        $command = 'check_action_status_txnid';
+        $hash = hash('sha512', (string) config('services.payu.key').'|'.$command.'|'.$requestId.'|'.(string) config('services.payu.salt'));
+        $response = Http::asForm()
+            ->acceptJson()
+            ->timeout(15)
+            ->post((string) config('services.payu.verify_url'), [
+                'key' => config('services.payu.key'),
+                'command' => $command,
+                'var1' => $requestId,
+                'hash' => $hash,
+            ]);
+
+        $result = $response->json();
+        if (!$response->successful() || !is_array($result) || (int) ($result['status'] ?? 0) !== 1) {
+            throw new RuntimeException('PayU could not verify the refund status.');
+        }
+
+        $detail = $result['transaction_details'][$requestId][$requestId]
+            ?? $result['transaction_details'][$requestId]
+            ?? null;
+        if (!is_array($detail) || (string) ($detail['request_id'] ?? '') !== $requestId) {
+            throw new RuntimeException('PayU returned no matching refund status.');
+        }
+
+        return $detail;
+    }
+
     public function amountInPaise(mixed $amount): ?int
     {
         if (!is_string($amount) && !is_int($amount) && !is_float($amount)) {

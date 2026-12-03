@@ -6,10 +6,13 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\StoreMailer;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /** Port of the theme's O (orders) object, but transactional and server-trusted. */
 class OrderService
@@ -84,7 +87,7 @@ class OrderService
     {
         $updated = DB::transaction(function () use ($order, $txn) {
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            if ($locked->payment_status === 'Paid') {
+            if (in_array($locked->payment_status, ['Paid', 'Refunded'], true)) {
                 if ($locked->txn_id !== $txn) {
                     Log::critical('A second PayU transaction was verified for an already-paid order.', [
                         'order' => $locked->order_no,
@@ -121,6 +124,188 @@ class OrderService
                 $locked->update(['payment_status' => 'Failed']);
             }
         });
+    }
+
+    public function cancelByCustomer(Order $order, PayUService $payu): Order
+    {
+        $claim = DB::transaction(function () use ($order) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if (!in_array($locked->status, ['Pending', 'Confirmed', 'Processing'], true)) {
+                throw ValidationException::withMessages(['order' => 'This order can no longer be cancelled online. Please contact us for help.']);
+            }
+
+            if ($locked->payment_method === 'PayU' && $locked->payment_status === 'Paid') {
+                if (!filled($locked->txn_id)) {
+                    throw ValidationException::withMessages(['order' => 'The PayU transaction could not be identified. Please contact us to arrange your refund.']);
+                }
+                if (in_array($locked->refund_status, ['Processing', 'Pending', 'Refunded'], true)) {
+                    throw ValidationException::withMessages(['order' => 'A refund request for this order is already being processed.']);
+                }
+
+                $token = 'SNX'.Str::upper(Str::random(20));
+                $locked->update([
+                    'refund_status' => 'Processing',
+                    'refund_token' => $token,
+                    'refund_request_id' => null,
+                ]);
+
+                return ['order' => $locked, 'refund_token' => $token];
+            }
+
+            if ($locked->payment_status === 'Paid') {
+                throw ValidationException::withMessages(['order' => 'This paid order cannot be cancelled online. Please contact us for help.']);
+            }
+
+            return ['order' => $this->cancelLockedOrder($locked), 'refund_token' => null];
+        });
+
+        if ($claim['refund_token'] === null) {
+            $cancelled = $claim['order'];
+            app(StoreMailer::class)->orderStatusUpdated($cancelled->fresh());
+
+            return $cancelled;
+        }
+
+        $refund = $payu->initiateRefund($claim['order'], $claim['refund_token']);
+        if (!$refund['accepted']) {
+            DB::transaction(function () use ($claim) {
+                $locked = Order::whereKey($claim['order']->id)->lockForUpdate()->firstOrFail();
+                if ($locked->refund_token === $claim['refund_token'] && $locked->refund_status === 'Processing') {
+                    $locked->update(['refund_status' => 'Failed']);
+                }
+            });
+
+            throw ValidationException::withMessages(['order' => 'PayU could not accept the refund request. Please contact us for help.']);
+        }
+
+        $cancelled = DB::transaction(function () use ($claim, $refund) {
+            $locked = Order::whereKey($claim['order']->id)->lockForUpdate()->firstOrFail();
+            if ($locked->refund_token !== $claim['refund_token'] || $locked->payment_status !== 'Paid') {
+                throw new RuntimeException('The order changed while the PayU refund was being submitted.');
+            }
+
+            $locked->update([
+                'refund_status' => 'Pending',
+                'refund_request_id' => $refund['request_id'],
+            ]);
+
+            return $locked->status === 'Cancelled' ? $locked : $this->cancelLockedOrder($locked);
+        });
+
+        app(StoreMailer::class)->orderStatusUpdated($cancelled->fresh());
+
+        return $cancelled;
+    }
+
+    public function refundCancelledPayUOrder(Order $order, PayUService $payu): bool
+    {
+        $claim = DB::transaction(function () use ($order) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if (
+                $locked->status !== 'Cancelled'
+                || $locked->payment_method !== 'PayU'
+                || $locked->payment_status !== 'Paid'
+                || in_array($locked->refund_status, ['Processing', 'Pending', 'Refunded', 'Failed'], true)
+                || !filled($locked->txn_id)
+            ) {
+                return null;
+            }
+
+            $token = 'SNX'.Str::upper(Str::random(20));
+            $locked->update([
+                'refund_status' => 'Processing',
+                'refund_token' => $token,
+                'refund_request_id' => null,
+            ]);
+
+            return ['order' => $locked, 'refund_token' => $token];
+        });
+
+        if (!$claim) {
+            return false;
+        }
+
+        $refund = $payu->initiateRefund($claim['order'], $claim['refund_token']);
+        if (!$refund['accepted']) {
+            Order::whereKey($claim['order']->id)
+                ->where('refund_token', $claim['refund_token'])
+                ->where('refund_status', 'Processing')
+                ->update(['refund_status' => 'Failed']);
+
+            return false;
+        }
+
+        Order::whereKey($claim['order']->id)
+            ->where('refund_token', $claim['refund_token'])
+            ->where('refund_status', 'Processing')
+            ->update([
+                'refund_status' => 'Pending',
+                'refund_request_id' => $refund['request_id'],
+            ]);
+
+        return true;
+    }
+
+    public function syncPayURefund(Order $order, PayUService $payu): bool
+    {
+        if ($order->payment_method !== 'PayU' || !filled($order->refund_request_id)) {
+            return false;
+        }
+
+        $refund = $payu->refundStatus((string) $order->refund_request_id);
+        if (
+            strtolower((string) ($refund['action'] ?? '')) !== 'refund'
+            || trim((string) ($refund['mihpayid'] ?? '')) !== (string) $order->txn_id
+            || (string) ($refund['token'] ?? '') !== (string) $order->refund_token
+            || $payu->amountInPaise($refund['amt'] ?? null) !== (int) round((float) $order->total * 100)
+        ) {
+            throw new RuntimeException('PayU refund details do not match the stored order.');
+        }
+
+        $status = strtolower((string) ($refund['status'] ?? ''));
+        if (!in_array($status, ['success', 'failure'], true)) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($order, $refund, $status) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if (
+                $locked->refund_request_id !== (string) $refund['request_id']
+                || $locked->refund_token !== (string) $refund['token']
+                || $locked->txn_id !== trim((string) $refund['mihpayid'])
+            ) {
+                return false;
+            }
+
+            $locked->update($status === 'success'
+                ? ['refund_status' => 'Refunded', 'payment_status' => 'Refunded']
+                : ['refund_status' => 'Failed']);
+
+            return true;
+        });
+    }
+
+    public function syncPendingPayURefunds(PayUService $payu): int
+    {
+        $orders = Order::where('payment_method', 'PayU')
+            ->where('refund_status', 'Pending')
+            ->whereNotNull('refund_request_id')
+            ->get();
+        $updated = 0;
+
+        foreach ($orders as $order) {
+            try {
+                $updated += (int) $this->syncPayURefund($order, $payu);
+            } catch (ConnectionException|RuntimeException $exception) {
+                Log::warning('PayU refund status could not be synchronized.', [
+                    'order' => $order->order_no,
+                    'request_id' => $order->refund_request_id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        return $updated;
     }
 
     public function expireUnpaidPayUOrders(): int
@@ -176,9 +361,7 @@ class OrderService
         $updated = DB::transaction(function () use ($order, $status) {
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             if ($status === 'Cancelled' && $order->status !== 'Cancelled') {
-                foreach ($order->items as $i) {
-                    $i->product?->increment('stock', (float) $i->qty);
-                }
+                return $this->cancelLockedOrder($order);
             }
             if ($status === 'Delivered' && $order->payment_status === 'COD') {
                 $order->payment_status = 'Paid';
@@ -198,6 +381,19 @@ class OrderService
         }
 
         return $updated;
+    }
+
+    private function cancelLockedOrder(Order $order): Order
+    {
+        foreach ($order->items()->with('product')->get() as $item) {
+            $item->product?->increment('stock', (float) $item->qty);
+        }
+
+        $order->status = 'Cancelled';
+        $order->save();
+        $order->timeline()->firstOrCreate(['status' => 'Cancelled']);
+
+        return $order;
     }
 
     private function nextOrderNo(): string
