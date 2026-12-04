@@ -8,10 +8,10 @@
     <link rel="icon" href="{{ asset(\App\Models\Setting::get('site_favicon')) }}">
     <title>@yield('title', 'Surat NX – The Textile House')</title>
     <meta name="description" content="Premium fabrics from Surat. Shop designer fabrics by the metre.">
-    
+
     <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ filemtime(public_path('css/style.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}"> 
-  
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+
 
     {{--  <link rel="stylesheet" href="https://lanky-ambulance-dosage.ngrok-free.dev/css/style.css?v={{ filemtime(public_path('css/style.css')) }}">
     <link rel="stylesheet" href="https://lanky-ambulance-dosage.ngrok-free.dev/css/admin.css">  --}}
@@ -249,366 +249,367 @@
         ========================================= */
 
 
+        .product-gallery.gal {
+            --thumb-size: 110px;
+            --gallery-gap: 10px;
+
+            display: grid;
+            grid-template-columns: var(--thumb-size) minmax(0, 1fr);
+            grid-template-rows: auto auto;
+            column-gap: 14px;
+            row-gap: 0px;
+            width: 100%;
+            min-width: 0;
+            align-items: start;
+            box-sizing: border-box;
+        }
+
+        /* MAIN IMAGE — Fixed responsive frame; fill it without cropping */
+        .product-gallery.gal>.mainimg {
+            grid-column: 2;
+            grid-row: 1;
+            position: relative;
+            width: clamp(320px, 32vw, 420px);
+            max-width: 100%;
+            height: clamp(420px, 42vw, 540px);
+            min-width: 0;
+            justify-self: start;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .product-gallery.gal>.mainimg>img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            object-position: center;
+        }
+
+        /* LEFT THUMBNAILS — SIX IMAGES */
+        .product-gallery.gal>.thumbs-side {
+            grid-column: 1;
+            grid-row: 1 / span 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: auto;
+            gap: var(--gallery-gap);
+            width: var(--thumb-size);
+            margin: 0;
+            padding: 0;
+            align-self: stretch;
+        }
+
+        .product-gallery.gal>.thumbs-side.compact-thumbs {
+            justify-content: flex-start;
+            height: auto;
+            align-self: start;
+        }
+
+        /* LEFT THUMBNAIL BUTTONS — Strictly Square */
+        .product-gallery.gal>.thumbs-side button {
+            display: block;
+            width: 100%;
+            height: var(--thumb-size);
+            flex: 0 0 var(--thumb-size);
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            aspect-ratio: auto;
+            overflow: hidden;
+            border: 1px solid #e5ddd2;
+            border-radius: 0;
+            background: #fff;
+
+        }
+
+        .product-gallery.gal .thumbs button img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .product-gallery.gal .thumbs button.on {
+            border: 2px solid #92754f;
+        }
+
+        /* BOTTOM THUMBNAILS — FOUR IN ONE ROW */
+        .product-gallery.gal>.thumbs-bottom {
+            grid-column: 2;
+            grid-row: 2;
+            display: grid;
+            grid-template-columns: repeat(4, var(--thumb-size));
+            gap: 10px;
+            width: max-content;
+            min-width: 0;
+            margin-top: 10px;
+            padding: 0;
+            align-content: start;
+        }
+
+        /* Keep bottom thumbnails exactly square */
+        .product-gallery.gal>.thumbs-bottom button {
+            width: var(--thumb-size);
+            height: var(--thumb-size);
+            aspect-ratio: auto;
+            box-sizing: border-box;
+        }
+
+        /* ZOOM BUTTON */
+        .product-gallery.gal>.mainimg>.zoom {
+            position: absolute;
+            right: 16px;
+            bottom: 16px;
+            z-index: 2;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 46px;
+            height: 46px;
+            padding: 0;
+
+            border: 0;
+            border-radius: 50%;
+            background: #17130f;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        /* DESKTOP */
+        @media (min-width: 1200px) {
             .product-gallery.gal {
                 --thumb-size: 110px;
-                --gallery-gap: 10px;
+                --gallery-gap: 12px;
+            }
+        }
 
+        /* TABLET */
+        @media (max-width: 1024px) {
+            .product-gallery.gal {
+                --thumb-size: 76px;
+                --gallery-gap: 8px;
+            }
+
+            .product-gallery.gal>.mainimg {
+                height: clamp(400px, 50vw, 500px);
+            }
+
+            .product-gallery.gal>.thumbs-bottom {
+                grid-template-columns: repeat(4, var(--thumb-size));
+            }
+        }
+
+        /* MOBILE */
+        @media (max-width: 600px) {
+            .product-gallery.gal {
+                --thumb-size: 52px;
+                --gallery-gap: 5px;
+            }
+
+            .product-gallery.gal>.mainimg {
+                height: min(380px, calc(100vh - 220px));
+                min-height: 280px;
+            }
+
+            .product-gallery.gal.single-image-layout {
+                grid-template-columns: 1fr !important;
+            }
+
+            .product-gallery.gal.single-image-layout>.mainimg {
+                grid-column: 1 !important;
+            }
+
+            .product-gallery.gal>.thumbs-bottom {
+                grid-template-columns: repeat(4, var(--thumb-size));
+                gap: 6px;
+                /* <--- Mobile view ke liye proper gap taaki images aapas mein na chipke */
+            }
+
+            .product-gallery.gal>.mainimg>.zoom {
+                right: 8px;
+                bottom: 8px;
+                width: 34px;
+                height: 34px;
+            }
+        }
+
+        /* MOBILE VIEW FIX FOR BOTTOM THUMBNAILS */
+        @media (max-width: 600px) {
+            .product-gallery.gal>.thumbs-bottom {
                 display: grid;
-                grid-template-columns: var(--thumb-size) minmax(0, 1fr);
-                grid-template-rows: auto auto;
-                column-gap: 14px;
-                row-gap: 0px;
-                width: 100%;
-                min-width: 0;
-                align-items: start;
-                box-sizing: border-box;
-            }
-
-            /* MAIN IMAGE — Fixed responsive frame; fill it without cropping */
-            .product-gallery.gal > .mainimg {
-                grid-column: 2;
-                grid-row: 1;
-                position: relative;
-                width: clamp(320px, 32vw, 420px);
-                max-width: 100%;
-                height: clamp(420px, 42vw, 540px);
-                min-width: 0;
-                justify-self: start;
-                margin: 0;
+                grid-template-columns: repeat(4, var(--thumb-size));
+                gap: 6px;
+                background: transparent !important;
+                /* Grey background hatane ke liye */
+                margin-top: 8px;
                 padding: 0;
-                overflow: hidden;
             }
 
-            .product-gallery.gal > .mainimg > img {
-                display: block;
-                width: 100%;
-                height: 100%;
-                object-fit: fill;
-                object-position: center;
-            }
-
-            /* LEFT THUMBNAILS — SIX IMAGES */
-            .product-gallery.gal > .thumbs-side {
-                grid-column: 1;
-                grid-row: 1 / span 2;
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
-                height: auto;
-                gap: var(--gallery-gap);
-                width: var(--thumb-size);
-                margin: 0;
-                padding: 0;
-                align-self: stretch;
-            }
-
-            .product-gallery.gal > .thumbs-side.compact-thumbs {
-                justify-content: flex-start;
-                height: auto;
-                align-self: start;
-            }
-
-            /* LEFT THUMBNAIL BUTTONS — Strictly Square */
-            .product-gallery.gal > .thumbs-side button {
-                display: block;
-                width: 100%;
-                height: var(--thumb-size);
-                flex: 0 0 var(--thumb-size);
-                min-width: 0;
-                margin: 0;
-                padding: 0;
-                box-sizing: border-box;
-                aspect-ratio: auto;
-                overflow: hidden;
-                border: 1px solid #e5ddd2;
-                border-radius: 0;
+            .product-gallery.gal>.thumbs-bottom button {
+                width: var(--thumb-size) !important;
+                height: var(--thumb-size) !important;
+                aspect-ratio: auto !important;
                 background: #fff;
-
+                border: 1px solid #e5ddd2;
+                padding: 0;
+                margin: 0;
             }
 
-            .product-gallery.gal .thumbs button img {
+            .product-gallery.gal>.thumbs-bottom button img {
                 display: block;
                 width: 100%;
                 height: 100%;
                 object-fit: cover;
-                object-position: center;
             }
+        }
 
-            .product-gallery.gal .thumbs button.on {
-                border: 2px solid #92754f;
-            }
+        .pw {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
 
-            /* BOTTOM THUMBNAILS — FOUR IN ONE ROW */
-            .product-gallery.gal > .thumbs-bottom {
-                grid-column: 2;
-                grid-row: 2;
-                display: grid;
-                grid-template-columns: repeat(4, var(--thumb-size));
-                gap: 10px;
-                width: max-content;
-                min-width: 0;
-                margin-top: 10px;
-                padding: 0;
-                align-content: start;
-            }
+        .pw input {
+            width: 100%;
+            padding-right: 54px;
+        }
 
-            /* Keep bottom thumbnails exactly square */
-            .product-gallery.gal > .thumbs-bottom button {
-                width: var(--thumb-size);
-                height: var(--thumb-size);
-                aspect-ratio: auto;
-                box-sizing: border-box;
-            }
+        .pw .password-toggle {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            background: transparent;
+            border: 0;
+            color: #80684f;
+            cursor: pointer;
+            z-index: 2;
+        }
 
-            /* ZOOM BUTTON */
-            .product-gallery.gal > .mainimg > .zoom {
-                position: absolute;
-                right: 16px;
-                bottom: 16px;
-                z-index: 2;
+        .pw .password-toggle svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
 
-                display: flex;
-                align-items: center;
-                justify-content: center;
+        .pw .password-toggle svg[hidden] {
+            display: none !important;
+        }
 
-                width: 46px;
-                height: 46px;
-                padding: 0;
+        .field-error-message {
+            display: block !important;
+            width: 100%;
+            margin: 6px 0 0;
+            color: #dc2626;
+            font-size: 13px;
+            line-height: 1.5;
+            clear: both;
+        }
 
-                border: 0;
-                border-radius: 50%;
-                background: #17130f;
-                color: #fff;
-                cursor: pointer;
-            }
+        .field .pw {
+            position: relative;
+            display: block;
+            width: 100%;
+        }
 
-            /* DESKTOP */
-            @media (min-width: 1200px) {
-                .product-gallery.gal {
-                    --thumb-size: 110px;
-                    --gallery-gap: 12px;
-                }
-            }
+        .field .pw input {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding-right: 58px;
+        }
 
-            /* TABLET */
-            @media (max-width: 1024px) {
-                .product-gallery.gal {
-                    --thumb-size: 76px;
-                    --gallery-gap: 8px;
-                }
+        .field .pw .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 8px;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            background: transparent;
+            border: none;
+            color: #80684f;
+            cursor: pointer;
+            z-index: 5;
+        }
 
-                .product-gallery.gal > .mainimg {
-                    height: clamp(400px, 50vw, 500px);
-                }
+        .field .pw .password-toggle svg {
+            display: block;
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
 
-                .product-gallery.gal > .thumbs-bottom {
-                    grid-template-columns: repeat(4, var(--thumb-size));
-                }
-            }
+        .field .pw .password-toggle svg[hidden] {
+            display: none !important;
+        }
 
-            /* MOBILE */
-            @media (max-width: 600px) {
-                .product-gallery.gal {
-                    --thumb-size: 52px;
-                    --gallery-gap: 5px;
-                }
-
-                .product-gallery.gal > .mainimg {
-                    height: min(380px, calc(100vh - 220px));
-                    min-height: 280px;
-                }
-
-                .product-gallery.gal.single-image-layout {
-                    grid-template-columns: 1fr !important;
-                }
-
-                .product-gallery.gal.single-image-layout > .mainimg {
-                    grid-column: 1 !important;
-                }
-
-                .product-gallery.gal > .thumbs-bottom {
-                    grid-template-columns: repeat(4, var(--thumb-size));
-                    gap: 6px; /* <--- Mobile view ke liye proper gap taaki images aapas mein na chipke */
-                }
-
-                .product-gallery.gal > .mainimg > .zoom {
-                    right: 8px;
-                    bottom: 8px;
-                    width: 34px;
-                    height: 34px;
-                }
-            }
-            
-            /* MOBILE VIEW FIX FOR BOTTOM THUMBNAILS */
-            @media (max-width: 600px) {
-                .product-gallery.gal > .thumbs-bottom {
-                    display: grid;
-                    grid-template-columns: repeat(4, var(--thumb-size));
-                    gap: 6px;
-                    background: transparent !important; /* Grey background hatane ke liye */
-                    margin-top: 8px;
-                    padding: 0;
-                }
-
-                .product-gallery.gal > .thumbs-bottom button {
-                    width: var(--thumb-size) !important;
-                    height: var(--thumb-size) !important;
-                    aspect-ratio: auto !important;
-                    background: #fff;
-                    border: 1px solid #e5ddd2;
-                    padding: 0;
-                    margin: 0;
-                }
-
-                .product-gallery.gal > .thumbs-bottom button img {
-                    display: block;
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                }
-            }
-
-            .pw {
-                position: relative;
-                display: flex;
-                align-items: center;
-            }
-
-            .pw input {
-                width: 100%;
-                padding-right: 54px;
-            }
-
-            .pw .password-toggle {
-                position: absolute;
-                right: 8px;
-                top: 50%;
-                transform: translateY(-50%);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                width: 42px;
-                height: 42px;
-                padding: 0;
-                background: transparent;
-                border: 0;
-                color: #80684f;
-                cursor: pointer;
-                z-index: 2;
-            }
-
-            .pw .password-toggle svg {
-                width: 20px;
-                height: 20px;
-                flex-shrink: 0;
-            }
-
-            .pw .password-toggle svg[hidden] {
-                display: none !important;
-            }
-
-            .field-error-message {
-                display: block !important;
-                width: 100%;
-                margin: 6px 0 0;
-                color: #dc2626;
-                font-size: 13px;
-                line-height: 1.5;
-                clear: both;
-            }
-
-            .field .pw {
-                position: relative;
-                display: block;
-                width: 100%;
-            }
-
-            .field .pw input {
-                display: block;
-                width: 100%;
-                box-sizing: border-box;
-                padding-right: 58px;
-            }
-
-            .field .pw .password-toggle {
-                position: absolute;
-                top: 50%;
-                right: 8px;
-                transform: translateY(-50%);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                width: 42px;
-                height: 42px;
-                padding: 0;
-                background: transparent;
-                border: none;
-                color: #80684f;
-                cursor: pointer;
-                z-index: 5;
-            }
-
-            .field .pw .password-toggle svg {
-                display: block;
-                width: 20px;
-                height: 20px;
-                flex-shrink: 0;
-            }
-
-            .field .pw .password-toggle svg[hidden] {
-                display: none !important;
-            }
-
-            .field .pw .password-toggle:focus-visible {
-                outline: 2px solid #a77a48;
-                outline-offset: 2px;
-            }
+        .field .pw .password-toggle:focus-visible {
+            outline: 2px solid #a77a48;
+            outline-offset: 2px;
+        }
 
 
-            .account-password-wrapper {
-                position: relative;
-                display: block;
-                width: 100%;
-            }
+        .account-password-wrapper {
+            position: relative;
+            display: block;
+            width: 100%;
+        }
 
-            .account-password-wrapper input {
-                display: block;
-                width: 100%;
-                box-sizing: border-box;
-                padding-right: 58px;
-            }
+        .account-password-wrapper input {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding-right: 58px;
+        }
 
-            .account-password-eye {
-                position: absolute;
-                top: 50%;
-                right: 8px;
-                transform: translateY(-50%);
-                width: 42px;
-                height: 42px;
-                padding: 0;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                background: transparent;
-                border: 0;
-                color: #80684f;
-                cursor: pointer;
-                z-index: 5;
-            }
+        .account-password-eye {
+            position: absolute;
+            top: 50%;
+            right: 8px;
+            transform: translateY(-50%);
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: 0;
+            color: #80684f;
+            cursor: pointer;
+            z-index: 5;
+        }
 
-            .account-password-eye svg {
-                display: block;
-                width: 20px;
-                height: 20px;
-                flex-shrink: 0;
-                pointer-events: none;
-            }
+        .account-password-eye svg {
+            display: block;
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            pointer-events: none;
+        }
 
-            .account-password-eye:focus-visible {
-                outline: 2px solid #a77a48;
-                outline-offset: 2px;
-            }
-
+        .account-password-eye:focus-visible {
+            outline: 2px solid #a77a48;
+            outline-offset: 2px;
+        }
     </style>
 </head>
 
