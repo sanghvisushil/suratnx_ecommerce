@@ -11,11 +11,11 @@
 @endphp
 <div class="topbar">
     <div class="wrap">
-        <span class="tb-i">
+        <span class="tb-i tb-location">
             <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
             {{ \App\Models\Setting::get('location') }}
         </span>
-        <a class="tb-i" href="tel:{{ preg_replace('/\s+/', '', (string) \App\Models\Setting::get('phone')) }}">
+        <a class="tb-i tb-phone" href="tel:{{ preg_replace('/\s+/', '', (string) \App\Models\Setting::get('phone')) }}">
             <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
             {{ \App\Models\Setting::get('phone') }}
         </a>
@@ -24,14 +24,16 @@
             {{ \App\Models\Setting::get('email') }}
         </a>
         <span class="grow"></span>
-        <a href="{{ route('track') }}">Track Order</a>
-        <a href="{{ route('contact') }}">Help Center</a>
-        @if($storeCustomer)
-            <a href="{{ route('account') }}">Hi, {{ Str::before(auth()->user()->name, ' ') }}</a>
-            <a href="{{ route('returns.index') }}">Returns</a>
-        @elseif($storeGuest)
-            <a href="{{ route('login') }}">Login / Register</a>
-        @endif
+        <nav class="topbar-links" aria-label="Quick links">
+            <a href="{{ route('track') }}">Track Order</a>
+            <a href="{{ route('contact') }}">Help Center</a>
+            @if($storeCustomer)
+                <a href="{{ route('account') }}">Hi, {{ Str::before(auth()->user()->name, ' ') }}</a>
+                <a href="{{ route('returns.index') }}">Returns</a>
+            @elseif($storeGuest)
+                <a href="{{ route('login') }}">Login / Register</a>
+            @endif
+        </nav>
     </div>
 </div>
 <header class="hdr">

@@ -52,7 +52,7 @@
                                 <div class="cart-item-total">
                                     <div class="qty sm">
                                         <button type="button" data-qty-step="-0.01" aria-label="Remove 0.01 metres from {{ $product->name }}">−</button>
-                                        <input aria-label="Metres of {{ $product->name }}" type="number" name="qty[{{ $product->id }}]" min="0.01" step="0.01" max="{{ max(0.01, $product->stock) }}" value="{{ number_format((float) $item['qty'], 2, '.', '') }}">
+                                        <input aria-label="Metres of {{ $product->name }}" type="number" name="qty[{{ $product->id }}]" min="0.01" step="0.01" max="{{ max(0.01, $product->stock) }}" value="{{ number_format((float) $item['qty'], 2, '.', '') }}" inputmode="decimal">
                                         <button type="button" data-qty-step="0.01" aria-label="Add 0.01 metres of {{ $product->name }}">+</button>
                                     </div>
                                     <b data-line-total>₹{{ number_format((float) $product->price * $item['qty'], 2) }}</b>
@@ -122,8 +122,13 @@
 
         const refreshLineTotal = (input) => {
             const row = input.closest('.cart-item');
-            const quantity = Math.round(Math.max(Number(input.min), Math.min(Number(input.max), Number(input.value) || 1)) * 100) / 100;
+            const minimum = Number(input.min) || 0.01;
+            const maximum = Number(input.max) || minimum;
+            const quantity = Math.round(Math.max(minimum, Math.min(maximum, Number(input.value) || minimum)) * 100) / 100;
             input.value = quantity.toFixed(2);
+            row.querySelectorAll('[data-qty-step]').forEach((button) => {
+                button.disabled = Number(button.dataset.qtyStep) < 0 ? quantity <= minimum : quantity >= maximum;
+            });
             row.querySelector('[data-line-total]').textContent = `₹${formatMoney(Number(row.dataset.unitPrice) * quantity)}`;
         };
 
@@ -208,6 +213,7 @@
                     quantityControls.forEach((control) => {
                         control.disabled = false;
                     });
+                    form.querySelectorAll('.cart-item input[type="number"]').forEach(refreshLineTotal);
                 }
             })();
 
@@ -222,6 +228,7 @@
         };
 
         form.querySelectorAll('.cart-item input[type="number"]').forEach((input) => {
+            refreshLineTotal(input);
             input.addEventListener('input', () => {
                 refreshLineTotal(input);
                 scheduleCartUpdate();
